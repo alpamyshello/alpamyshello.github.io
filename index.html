@@ -376,7 +376,7 @@ function decReadView(){
   var ch=curCh(), bar='<div class="chunks" style="grid-template-columns:repeat('+CH+',minmax(0,1fr))" aria-label="прочитано '+ch+' из '+CH+' глав">';
   for(var i=1;i<=CH;i++)bar+='<span style="'+(i<=ch?'background:var(--read)':'')+'"></span>';
   bar+='</div>';
-  return '<div class="box"><div class="eyebrow keep">'+AUTHOR+'</div><div class="big tnum" style="color:var(--read)">глава '+ch+' из '+CH+'</div>'+bar+'</div>'+
+  return '<div class="box"><div class="eyebrow keep">'+esc(BOOK)+'</div><div class="big tnum" style="color:var(--read)">глава '+ch+' из '+CH+'</div>'+bar+'</div>'+
     '<button class="btn lime" data-act="dmark" data-m="read" data-d="'+T()+'">отметить главу</button>';
 }
 function decCalView(){
@@ -901,7 +901,7 @@ function closeWin(){$('win').hidden=true;cur=null;renderAll();if(lastFocus&&last
 function renderWin(){
   if(!cur)return;var w=WINS[cur.kind];
   var title=w.title,col=w.color;
-  if(cur.kind==='dec'){title=cur.tab==='run'?'бег':cur.tab==='read'?'<span class="keep">'+esc(BOOK)+'</span>':'мой календарь';col=cur.tab==='run'?'var(--run)':cur.tab==='read'?'var(--read)':'var(--lime)'}
+  if(cur.kind==='dec'){title=cur.tab==='run'?'бег':cur.tab==='read'?'<span class="keep">'+AUTHOR+'</span>':'мой календарь';col=cur.tab==='run'?'var(--run)':cur.tab==='read'?'var(--read)':'var(--lime)'}
   $('winTitle').innerHTML='<i style="background:'+col+'"></i>'+title;
   document.querySelector('.win-box').classList.toggle('narrow',!!w.narrow);
   $('winTabs').innerHTML=(cur.tab==='none'?[]:w.tabs).map(function(t){return '<button class="tab" data-act="tab" data-t="'+t[0]+'"'+(t[0]===cur.tab?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
