@@ -54,12 +54,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .game{position:fixed;inset:0;display:flex;flex-direction:column;gap:8px;
   padding:calc(6px + var(--st)) calc(10px + var(--sr)) calc(6px + var(--sb)) calc(10px + var(--sl))}
 .hud{display:flex;align-items:center;gap:8px;min-height:34px}
-.logo{font:400 12px/1 var(--pixel);color:var(--lime);letter-spacing:.02em;white-space:nowrap;background:none;border:0;padding:6px 2px}
-.logo span{color:var(--run)}
-.hud-date{font:400 9px/1.4 var(--pixel);color:var(--muted);white-space:nowrap;margin-left:4px}
+.hud-date{font:400 11px/1.4 var(--pixel);color:var(--fg);white-space:nowrap;padding-left:2px}
 .hud-sp{flex:1}
-.stat{display:flex;align-items:center;gap:6px;background:var(--card);padding:6px 9px;font:400 9px/1.3 var(--pixel);white-space:nowrap}
-.stat i{width:8px;height:8px;flex:none}
 .hbtn{background:var(--card);width:34px;height:30px;display:grid;place-items:center;padding:0;position:relative}
 .hbtn svg{width:16px;height:16px}
 .hbtn.warn::after{content:"";position:absolute;top:-4px;right:-4px;width:8px;height:8px;background:var(--bad);border:2px solid var(--ink)}
@@ -215,19 +211,13 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:700px){.rotate{display:flex}}
 @media (prefers-reduced-motion:reduce){.rotate .ph,.win-box,.pop-box{animation:none}}
-@media (max-height:340px){.hud-date{display:none}}
-@media (max-width:760px){.stat.opt{display:none}}
 </style>
 </head>
 <body>
 <div class="game">
   <header class="hud">
-    <button class="logo" data-act="menu" aria-label="Меню">1in8b<span>.</span>life</button>
     <span class="hud-date" id="hudDate"></span>
     <span class="hud-sp"></span>
-    <span class="stat px tnum" id="stRun"><i style="background:var(--run)"></i><span></span></span>
-    <span class="stat px tnum" id="stPull"><i style="background:var(--pull)"></i><span></span></span>
-    <span class="stat px tnum opt" id="stDebt"><i style="background:var(--debt)"></i><span></span></span>
     <button class="hbtn px" id="saveBtn" data-act="menu" aria-label="Сохранение и загрузка">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 2h10l2 2v10H2zM4 3v3h7V3zm1 6v4h6V9z"/></svg></button>
   </header>
@@ -264,6 +254,7 @@ function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate
 function parseD(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
 function addDays(s,n){var d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)}
 function diff(a,b){return Math.round((parseD(b)-parseD(a))/864e5)}
+var DAY_ROLL=6; // день длится до 5:59, новый начинается в 6:00
 function dayOf(roll){return ymd(new Date(Date.now()-roll*3600000))}
 var MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 var MONS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
@@ -319,7 +310,7 @@ function save(){
 
 /* ================= ДЕКАБРЬ: бег и чтение ================= */
 var Y=2026, M=11, N=31, CH=27, BOOK='Убийство Роджера Экройда', AUTHOR='Агата Кристи';
-function decNow(){return new Date(Date.now()-6*3600000)} // день длится до 5:59
+function decNow(){return new Date(Date.now()-DAY_ROLL*3600000)}
 function lastDay(){var n=decNow();if(n.getFullYear()<Y||(n.getFullYear()===Y&&n.getMonth()<M))return 0;if(n.getFullYear()===Y&&n.getMonth()===M)return n.getDate();return N}
 function todayNum(){var n=decNow();return (n.getFullYear()===Y&&n.getMonth()===M)?n.getDate():null}
 function T(){return Math.max(1,lastDay())}
@@ -366,7 +357,7 @@ function decCalView(){
   return '<div class="cols"><div>'+g+'</div><div><div class="box"><div class="eyebrow">Декабрь</div>'+
     '<div class="mid" style="color:var(--run)">'+r.length+' '+pl(r.length,'день','дня','дней')+' бега</div>'+
     '<div class="mid" style="color:var(--read)">глава '+curCh()+' из '+CH+'</div>'+
-    '<p class="muted" style="margin:6px 0 0;font-size:13px">Нажми на день, чтобы поправить запись. Новый день начинается в 6 утра.</p></div></div></div>';
+    '<p class="muted" style="margin:6px 0 0;font-size:13px">Нажми на день, чтобы поправить запись. День длится до 5:59, новый начинается в 6:00.</p></div></div></div>';
 }
 var decDraft=null;
 function decMarkPop(d,mode){
@@ -398,7 +389,7 @@ function decSave(clear){
 }
 
 /* ================= ПОДТЯГИВАНИЯ ================= */
-var START=10, GOAL=22, ROLL=5, DEADLINE='2027-04-30', XPK=45, WKG=14;
+var START=10, GOAL=22, ROLL=DAY_ROLL, DEADLINE='2027-04-30', XPK=45, WKG=14;
 function pToday(){return dayOf(ROLL)}
 var TYPES={A:{n:'Объём',x:'отдых 90 с – 2 мин'},B:{n:'Пирамида',x:'отдых: повторы × 10 с'},C:{n:'Сила',x:'3 с вниз, пауза вверху, отдых 2 мин'},T:{n:'Тест максимума',x:'разминка, потом один подход до отказа'}};
 var RANKS=['Новичок','Хват','Подбородок','Завсегдатай','Железный хват','Стабильный','Крепкая спина','Мастер турника','С нагрузкой','Зверь','Титан','Легенда'];
@@ -608,7 +599,7 @@ function pFinish(){
 /* ================= ДОЛГИ ================= */
 var GROUPS={red:{name:'Красные',color:'var(--red)'},plan:{name:'Фикс',color:'var(--teal)'},yellow:{name:'Жёлтые',color:'var(--yellow)'},green:{name:'Зелёные',color:'var(--green)'}};
 var ORDER=['red','plan','yellow','green'];
-function dToday(){return dayOf(4)} // день начинается в 4:00
+function dToday(){return dayOf(DAY_ROLL)}
 function dNormalize(s){
   s=(s&&typeof s==='object')?s:{};
   var e={name:'Алпа',startDate:'2026-10-01',seasonEnd:'2026-12-31',dailyCount:1,dailyFrom:'2026-10-02',theme:'auto'};
@@ -892,15 +883,6 @@ function quests(){
     q.push(c>0?{c:'var(--read)',t:'Чтение',s:'+'+c+' '+pl(c,'глава','главы','глав')+' · '+ch+'/'+CH,done:true,act:'open',w:'dec',tab:'read'}:
       ch>=CH?{c:'var(--read)',t:'Книга дочитана',s:'зови подругу обсуждать',done:true,act:'open',w:'dec',tab:'read'}:{c:'var(--read)',t:'Глава '+(ch+1),s:esc(BOOK),act:'dmark',m:'read',d:t});
   }
-  var C=calc(),pt=pToday();
-  if(C.todayE)q.push({c:'var(--pull)',t:'Турник',s:(C.todayE.baseline?'стартовый тест':tn(C.todayE.type,C.todayE.kg))+' · '+sum(C.todayE.sets)+' повт.',done:true,act:'open',w:'pull',tab:'today'});
-  else if(C.next>pt&&!pOverride)q.push({c:'var(--pull)',t:'Турник: отдых',s:'следующая '+fD(C.next),rest:true,act:'open',w:'pull',tab:'plan'});
-  else q.push({c:'var(--pull)',t:'Турник: '+TYPES[pOverride||C.rec].n.toLowerCase(),s:ps(goalFor(C,pOverride||C.rec),0),act:'open',w:'pull',tab:'today'});
-  if(ST.debts){var R=todayDebtRows(),n=R.due.length+R.daily.length,s=0;R.due.concat(R.daily).forEach(function(x){s+=x.p.a});
-    var late=R.due.some(function(x){return x.p.d<dToday()});
-    q.push(n?{c:'var(--debt)',t:'Платежи: '+n,s:money(s)+(late?' · есть просрочка':''),act:'open',w:'debts',tab:'today',late:late}:
-      {c:'var(--debt)',t:'Платежи',s:R.done.length?'отдал '+money(sum(R.done.map(function(x){return x.p.a}))):'на сегодня ничего',done:true,act:'open',w:'debts',tab:'today'});
-  }else q.push({c:'var(--debt)',t:'Загрузить долги',s:'один раз, из старого трекера',act:'open',w:'debts',tab:'today'});
   return q;
 }
 function renderQuests(){
@@ -911,11 +893,7 @@ function renderQuests(){
       '<span class="qx">'+(x.done?'✓':x.rest?'zz':'▶')+'</span></button>'}).join('');
 }
 function renderHud(){
-  var n=new Date();$('hudDate').textContent=n.getDate()+' '+MONS[n.getMonth()]+', '+DOW[n.getDay()];
-  var km=sum(runs().map(function(x){return x[1]}));
-  $('stRun').lastChild.textContent=fmt1(km)+' км';
-  var C=calc();$('stPull').lastChild.textContent=C.best+'/'+GOAL;
-  if(ST.debts){var st=dStats();$('stDebt').lastChild.textContent=pctLabel(st.total?st.paid/st.total*100:0)}else $('stDebt').lastChild.textContent='—';
+  var n=new Date(Date.now()-DAY_ROLL*3600000);$('hudDate').textContent=n.getDate()+' '+MONG[n.getMonth()]+', '+DOW[n.getDay()];
   var old=!ST.backupAt||Date.now()-ST.backupAt>7*864e5;
   $('saveBtn').classList.toggle('warn',old&&(!!ST.debts||ST.pull.entries.length>8));
 }
