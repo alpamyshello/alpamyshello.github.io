@@ -42,13 +42,16 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background-color:var(--bg);color:var(--fg);font:600 14px/1.4 var(--font);
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px;
   -webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;text-transform:inherit}
 button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .tnum{font-variant-numeric:tabular-nums}
 .px{border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:2px}
 .pxf{font-family:var(--pixel);font-weight:400}
 .muted{color:var(--muted)}
 [hidden]{display:none!important}
+/* всё строчными; имена людей, название книги, заметки и поля ввода — как написаны */
+body{text-transform:lowercase}
+.keep,.note,.in,textarea{text-transform:none}
 
 /* каркас */
 .game{position:fixed;inset:0;display:flex;flex-direction:column;gap:8px;
@@ -67,7 +70,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .chip{position:absolute;transform:translate(-50%,-100%);background:var(--card);color:var(--fg);padding:3px 7px 3px 6px;
   font:400 8px/1.6 var(--pixel);white-space:nowrap;display:flex;align-items:center;gap:5px;box-shadow:2px 2px 0 var(--ink);border:2px solid var(--ink)}
 .chip i{width:7px;height:7px;flex:none}
-.chip:active{transform:translate(calc(-50% + 1px),calc(-100% + 1px));box-shadow:1px 1px 0 var(--ink)}
+.chip.r{transform:translate(-100%,-100%)}
+.chip.r:active{transform:translate(calc(-100% + 1px),calc(-100% + 1px));box-shadow:1px 1px 0 var(--ink)}
+.chip:not(.r):active{transform:translate(calc(-50% + 1px),calc(-100% + 1px));box-shadow:1px 1px 0 var(--ink)}
 
 /* квесты */
 .quests{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;overflow:auto;padding:0 4px 6px 0;-webkit-overflow-scrolling:touch}
@@ -113,7 +118,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 
 /* общие блоки */
 .box{background:var(--card2);padding:14px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--line)}
-.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.eyebrow{font-size:12px;letter-spacing:.02em;color:var(--muted);font-weight:800}
 .big{font:400 26px/1.3 var(--pixel)}
 .big small{font-size:.45em;color:var(--muted)}
 .mid{font:400 16px/1.4 var(--pixel)}
@@ -224,11 +229,11 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
   <main class="stage" id="stage">
     <div class="roomwrap"><div class="room" id="room">
       <div class="frame px"><canvas id="scene" width="256" height="144" role="img" aria-label="Пиксельная комната: дверь и кроссовки, календарь, сундук, окно на горы, кресло, книжная полка, турник"></canvas></div>
-      <button class="chip" id="chRun" data-act="open" data-w="dec" data-t="run"><i style="background:var(--run)"></i>Бег</button>
-      <button class="chip" id="chCal" data-act="open" data-w="dec" data-t="cal"><i style="background:var(--lime)"></i>Декабрь</button>
-      <button class="chip" id="chDebt" data-act="open" data-w="debts" data-t="today"><i style="background:var(--debt)"></i>Долги</button>
-      <button class="chip" id="chBook" data-act="open" data-w="dec" data-t="read"><i style="background:var(--read)"></i>Книга</button>
-      <button class="chip" id="chPull" data-act="open" data-w="pull" data-t="today"><i style="background:var(--pull)"></i>Турник</button>
+      <button class="chip" id="chRun" data-act="open" data-w="dec" data-t="run"><i style="background:var(--run)"></i>бег</button>
+      <button class="chip" id="chCal" data-act="open" data-w="dec" data-t="cal"><i style="background:var(--lime)"></i>мой календарь</button>
+      <button class="chip" id="chDebt" data-act="open" data-w="debts" data-t="today"><i style="background:var(--debt)"></i>долги</button>
+      <button class="chip" id="chBook" data-act="open" data-w="dec" data-t="read"><i style="background:var(--read)"></i>чтение</button>
+      <button class="chip r" id="chPull" data-act="open" data-w="pull" data-t="today"><i style="background:var(--pull)"></i>подтягивания</button>
     </div></div>
     <section class="quests" id="quests" aria-label="Сегодня"></section>
   </main>
@@ -341,7 +346,7 @@ function decReadView(){
   for(var i=1;i<=CH;i++)bar+='<span style="'+(i<=ch?'background:var(--read)':'')+'"></span>';
   bar+='</div>';
   var log=[];for(var d=lastDay();d>=1;d--){var c=chOn(d);if(c)log.push('<li class="it"><button class="it-m" data-act="dmark" data-m="read" data-d="'+d+'"><span class="nm">'+decDate(d)+'</span></button><span class="amt" style="color:var(--read)">+'+c+' '+pl(c,'глава','главы','глав')+'</span></li>')}
-  return '<div class="cols"><div><div class="box"><div class="eyebrow">'+AUTHOR+' · '+esc(BOOK)+'</div><div class="big tnum" style="color:var(--read)">'+ch+' <small>из '+CH+' глав</small></div>'+bar+'</div>'+
+  return '<div class="cols"><div><div class="box"><div class="eyebrow"><span class="keep">'+AUTHOR+' · '+esc(BOOK)+'</span></div><div class="big tnum" style="color:var(--read)">'+ch+' <small>из '+CH+' глав</small></div>'+bar+'</div>'+
     '<button class="btn lime" style="margin-top:12px" data-act="dmark" data-m="read" data-d="'+T()+'">Отметить главу</button></div>'+
     '<div><p style="margin:0 0 6px;font-size:14.5px">'+st+'</p><p class="muted" style="margin:0 0 14px">'+finTxt+'</p><div class="sec-h">Чтение по дням</div>'+(log.length?'<ul class="list">'+log.join('')+'</ul>':'<p class="empty">Пока пусто</p>')+'</div></div>';
 }
@@ -674,7 +679,7 @@ function todayDebtRows(){
 function dItem(x,meta,done){
   var act=done?'dpaid':'dpay',ids=' data-d="'+esc(x.d.id)+'" data-p="'+esc(x.p.id)+'"';
   return '<li class="it'+(done?' done':'')+'"><button class="cb'+(done?' on':'')+'" style="border-color:'+(done?'':GROUPS[x.d.group].color)+'" data-act="'+act+'"'+ids+' aria-label="'+(done?'Оплачено: ':'Оплатить ')+esc(nameOf(x.d))+', '+fmtNum(x.p.a)+' тенге">'+CHECK+'</button>'+
-    '<button class="it-m" data-act="'+act+'"'+ids+'><span class="nm">'+esc(nameOf(x.d))+'</span>'+(meta?'<span class="mt">'+meta+'</span>':'')+'</button><span class="amt">'+money(x.p.a)+'</span></li>';
+    '<button class="it-m" data-act="'+act+'"'+ids+'><span class="nm keep">'+esc(nameOf(x.d))+'</span>'+(meta?'<span class="mt">'+meta+'</span>':'')+'</button><span class="amt">'+money(x.p.a)+'</span></li>';
 }
 function dBib(){
   var st=dStats(),pct=st.total?Math.min(100,st.paid/st.total*100):0;
@@ -736,7 +741,7 @@ function dPeopleView(){
       var tt=debtTotal(d),p=debtPaid(d),dp=pctOf(p,tt),n=nextPart(d),cl=isClosed(d),nPaid=d.parts.filter(function(z){return !!z.p}).length;
       var sub=cl?'закрыт':dp+'% · '+(n&&n.d?(n.d<t0?'<span class="late">просрочено, '+fD(n.d)+'</span>':'дальше '+fD(n.d)):nPaid+' из '+d.parts.length+' частей');
       return '<li class="it'+(cl?' done':'')+'"><span class="dot" style="width:12px;height:12px;background:conic-gradient('+col+' 0 '+dp+'%,var(--line) '+dp+'% 100%)"></span>'+
-        '<button class="it-m" data-act="ddebt" data-d="'+esc(d.id)+'"><span class="nm">'+esc(nameOf(d))+'</span><span class="mt">'+sub+'</span></button>'+
+        '<button class="it-m" data-act="ddebt" data-d="'+esc(d.id)+'"><span class="nm keep">'+esc(nameOf(d))+'</span><span class="mt">'+sub+'</span></button>'+
         '<span class="amt">'+(d.unknown?'?':money(cl?tt:tt-p))+'</span></li>'}).join('')+'</ul>'});
   return h+'</div></div>';
 }
@@ -753,21 +758,21 @@ var dPopCtx=null;
 function partLabel(d,p){if(p.d)return (p.d<dToday()&&!p.p?'просрочено, ':'')+fD(p.d);return 'часть '+(d.parts.indexOf(p)+1)+' из '+d.parts.length}
 function dPayPop(did,pid){
   var d=findDebt(did),p=findPart(d,pid);if(!d||!p)return;if(p.p)return dPaidPop(did,pid);
-  openPop('<div class="pop-head"><div><h2>'+esc(nameOf(d))+'</h2><p>'+partLabel(d,p)+'</p></div><button class="x" data-act="popclose" aria-label="Закрыть">✕</button></div>'+
+  openPop('<div class="pop-head"><div><h2><span class="keep">'+esc(nameOf(d))+'</span></h2><p>'+partLabel(d,p)+'</p></div><button class="x" data-act="popclose" aria-label="Закрыть">✕</button></div>'+
     '<div class="field"><label for="payAmt">Сумма</label><input class="in tnum" id="payAmt" inputmode="numeric" autocomplete="off" value="'+fmtNum(p.a)+'"></div>'+
     '<button class="btn lime" data-act="dpayok">Оплачено</button>'+
     '<p class="muted" style="margin:0;font-size:12.5px">Если отдал меньше, остаток станет новой частью. Если больше, лишнее уйдёт в следующие части.</p>',{type:'dpay',did:did,pid:pid});
 }
 function dPaidPop(did,pid){
   var d=findDebt(did),p=findPart(d,pid);if(!d||!p)return;
-  openPop('<div class="pop-head"><div><h2>'+esc(nameOf(d))+', '+money(p.a)+'</h2><p>Оплачено '+fD(p.p)+'</p></div><button class="x" data-act="popclose" aria-label="Закрыть">✕</button></div>'+
+  openPop('<div class="pop-head"><div><h2><span class="keep">'+esc(nameOf(d))+'</span>, '+money(p.a)+'</h2><p>Оплачено '+fD(p.p)+'</p></div><button class="x" data-act="popclose" aria-label="Закрыть">✕</button></div>'+
     '<button class="link red" data-act="dunpay">Отменить платёж</button>',{type:'dpaid',did:did,pid:pid,confirm:false});
 }
 function dDebtPop(did){
   var d=findDebt(did);if(!d)return;var t=debtTotal(d),p=debtPaid(d);
   var parts=d.parts.map(function(x){var x2={d:d,p:x,i:d.parts.indexOf(x)};
-    return dItem(x2,x.p?'оплачено '+fD(x.p):(x.d?(x.d<dToday()?'<span class="late">просрочено, '+fD(x.d)+'</span>':fD(x.d)):'часть '+(x2.i+1)),!!x.p).replace('<span class="nm">'+esc(nameOf(d))+'</span>','<span class="nm tnum">'+(d.unknown?'?':money(x.a))+'</span>').replace(/<span class="amt">[^<]*<\/span>/,'')}).join('');
-  openPop('<div class="pop-head"><div><h2>'+esc(nameOf(d))+'</h2><p>'+pctOf(p,t)+'% · '+money(p)+' из '+money(t)+' · '+GROUPS[d.group].name.toLowerCase()+'</p></div><button class="x" data-act="popclose" aria-label="Закрыть">✕</button></div>'+
+    return dItem(x2,x.p?'оплачено '+fD(x.p):(x.d?(x.d<dToday()?'<span class="late">просрочено, '+fD(x.d)+'</span>':fD(x.d)):'часть '+(x2.i+1)),!!x.p).replace('<span class="nm keep">'+esc(nameOf(d))+'</span>','<span class="nm tnum">'+(d.unknown?'?':money(x.a))+'</span>').replace(/<span class="amt">[^<]*<\/span>/,'')}).join('');
+  openPop('<div class="pop-head"><div><h2><span class="keep">'+esc(nameOf(d))+'</span></h2><p>'+pctOf(p,t)+'% · '+money(p)+' из '+money(t)+' · '+GROUPS[d.group].name.toLowerCase()+'</p></div><button class="x" data-act="popclose" aria-label="Закрыть">✕</button></div>'+
     '<ul class="list">'+parts+'</ul>'+(d.note?'<div class="note">'+esc(d.note)+'</div>':''),{type:'ddebt',did:did});
 }
 function markPaid(d,p,amount){
@@ -845,10 +850,10 @@ function menuView(){
 
 /* ================= окна ================= */
 var WINS={
-  dec:{title:'Декабрь',color:'var(--run)',tabs:[['run','Бег'],['read','Книга'],['cal','Календарь']]},
-  pull:{title:'Турник',color:'var(--pull)',tabs:[['today','Сегодня'],['plan','План'],['log','Журнал'],['me','Профиль']]},
-  debts:{title:'Долги',color:'var(--debt)',tabs:[['today','Сегодня'],['week','Неделя'],['people','Люди'],['set','Настройки']]},
-  menu:{title:'Сохранение',color:'var(--lime)',tabs:[]}
+  dec:{title:'декабрь',color:'var(--run)',tabs:[['run','бег'],['read','чтение'],['cal','мой календарь']]},
+  pull:{title:'подтягивания',color:'var(--pull)',tabs:[['today','сегодня'],['plan','план'],['log','журнал'],['me','профиль']]},
+  debts:{title:'долги',color:'var(--debt)',tabs:[['today','сегодня'],['week','неделя'],['people','люди'],['set','настройки']]},
+  menu:{title:'сохранение',color:'var(--lime)',tabs:[]}
 };
 var cur=null, lastFocus=null;
 function openWin(kind,tab){
@@ -881,7 +886,7 @@ function quests(){
     q.push(km>0?{c:'var(--run)',t:'Пробежка',s:fmt1(km)+' км',done:true,act:'open',w:'dec',tab:'run'}:{c:'var(--run)',t:'Пробежка',s:'бег дешевле психотерапии',act:'dmark',m:'run',d:t});
     var c=chOn(t),ch=curCh();
     q.push(c>0?{c:'var(--read)',t:'Чтение',s:'+'+c+' '+pl(c,'глава','главы','глав')+' · '+ch+'/'+CH,done:true,act:'open',w:'dec',tab:'read'}:
-      ch>=CH?{c:'var(--read)',t:'Книга дочитана',s:'зови подругу обсуждать',done:true,act:'open',w:'dec',tab:'read'}:{c:'var(--read)',t:'Глава '+(ch+1),s:esc(BOOK),act:'dmark',m:'read',d:t});
+      ch>=CH?{c:'var(--read)',t:'Книга дочитана',s:'зови подругу обсуждать',done:true,act:'open',w:'dec',tab:'read'}:{c:'var(--read)',t:'Глава '+(ch+1),s:'<span class="keep">'+esc(BOOK)+'</span>',act:'dmark',m:'read',d:t});
   }
   return q;
 }
@@ -1041,7 +1046,7 @@ function hitAt(e){var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*
 cv.addEventListener('click',function(e){var f=hitAt(e);if(f)openWin(f[0],f[1])});
 cv.addEventListener('mousemove',function(e){cv.style.cursor=hitAt(e)?'pointer':'default'});
 function placeChip(id,x,y){var c=$(id);c.style.left=((x+OX)/W*100)+'%';c.style.top=(y/H*100)+'%'}
-placeChip('chRun',20,104);placeChip('chCal',47,19);placeChip('chDebt',51,88);placeChip('chBook',163,46);placeChip('chPull',205,20);
+placeChip('chRun',20,104);placeChip('chCal',47,19);placeChip('chDebt',51,88);placeChip('chBook',163,46);placeChip('chPull',222,20);
 
 // комната — самый большой прямоугольник 16:9, рядом колонка квестов
 function fit(){
