@@ -207,6 +207,44 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
   border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:9px 14px;font:400 10px/1.5 var(--pixel);pointer-events:none;transition:opacity .15s,transform .15s;max-width:calc(100% - 40px);text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
+
+/* компактные окна: высота по содержимому, без пустого воздуха */
+.win{align-items:center}
+.win-box{max-width:760px;height:auto;max-height:100%}
+.win-box.narrow{max-width:440px}
+.win-box.narrow .win-body{display:flex;flex-direction:column;gap:12px}
+.win-head{padding:6px 8px;gap:8px}
+.win-title{font-size:10px;min-width:0}
+.win-title .keep{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab{padding:6px 8px;font-size:8px}
+.x{width:30px;height:28px;font-size:13px}
+.win-body{padding:12px}
+.cols{gap:12px}
+.box{padding:12px;gap:5px}
+.big{font-size:22px}
+.btn{padding:12px;font-size:10px}
+.it{min-height:40px}
+.it-m{padding:6px 0}
+.it-m .nm{font-size:14.5px}
+.sec-h{font-size:9px;margin-bottom:4px;padding-bottom:5px}
+.dlist{display:flex;flex-direction:column}
+.dlist .li{display:flex;justify-content:space-between;padding:9px 2px;border:0;border-bottom:2px dashed var(--line);background:none;font-weight:700;font-size:14px;text-align:left}
+.dlist .li:last-child{border-bottom:0}
+.km{display:flex;align-items:center;background:var(--card2);padding:2px 14px 2px 2px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.km input{flex:1;min-width:0;border:0;background:transparent;font:400 20px var(--pixel);color:var(--fg);padding:11px 10px;-webkit-user-select:text;user-select:text}
+.km input:focus{outline:none}
+.km span{color:var(--muted);font-weight:800}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;font-weight:600}
+.legend i{display:inline-block;width:8px;height:8px;margin-right:5px}
+.cal{gap:4px}
+.cal button{min-height:46px;padding:3px}
+.stepper button{width:44px;height:44px}
+.pop-box{padding:12px;gap:10px}
+@media (max-height:430px){
+  .win,.pop{padding-top:calc(4px + var(--st));padding-bottom:calc(4px + var(--sb))}
+  .cal button{min-height:38px;font-size:10px}
+  .cal .dow{font-size:10px}
+}
 /* вертикальный экран: просим повернуть */
 .rotate{display:none;position:fixed;inset:0;z-index:100;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;padding:30px}
 .rotate .ph{width:54px;height:92px;border:4px solid var(--lime);box-shadow:4px 4px 0 var(--ink);position:relative;animation:turn 2.4s steps(4) infinite}
@@ -327,31 +365,22 @@ function chOn(d){var v=dv(d);return typeof v.ch==='number'?Math.max(0,v.ch-chBef
 function runs(){var r=[];for(var d=1;d<=N;d++){var k=+dv(d).km||0;if(k>0)r.push([d,k])}return r}
 function decDate(d){return d+' дек, '+DOW[new Date(Y,M,d).getDay()]}
 
+// Окна бега, чтения и календаря — как в оригинальной декабрьской комнате, без удалённых текстов.
 function decRunView(){
-  var r=runs(), km=sum(r.map(function(x){return x[1]})), longest=r.reduce(function(m,x){return Math.max(m,x[1])},0), t=todayNum(), ranToday=t&&(+dv(t).km||0)>0;
-  var left='<div class="box"><div class="eyebrow">За декабрь</div><div class="big tnum" style="color:var(--run)">'+fmt1(km)+' <small>км</small></div>'+
-    '<div class="strip" style="margin-top:6px"><div><b>'+r.length+'</b><span>'+pl(r.length,'пробежка','пробежки','пробежек')+'</span></div>'+
-    '<div><b>'+fmt1(longest)+'</b><span>самая длинная</span></div><div><b>'+(r.length?fmt1(km/r.length):'0')+'</b><span>в среднем</span></div></div></div>'+
-    '<button class="btn lime" style="margin-top:12px" data-act="dmark" data-m="run" data-d="'+T()+'">'+(ranToday?'Изменить сегодня':'Записать пробежку')+'</button>';
-  var list=r.length?'<ul class="list">'+r.slice().reverse().map(function(x){return '<li class="it"><button class="it-m" data-act="dmark" data-m="run" data-d="'+x[0]+'"><span class="nm">'+decDate(x[0])+'</span></button><span class="amt" style="color:var(--run)">'+fmt1(x[1])+' км</span></li>'}).join('')+'</ul>':'<p class="empty">Пока ни одной пробежки в декабре</p>';
-  return '<div class="cols"><div>'+left+'</div><div><div class="sec-h">Пробежки</div>'+list+'</div></div>';
+  var r=runs(), km=sum(r.map(function(x){return x[1]}));
+  var h='<div class="box"><div class="eyebrow">за декабрь</div><div class="big tnum" style="color:var(--run)">'+fmt1(km)+' км</div></div>';
+  if(r.length)h+='<div class="dlist">'+r.slice().reverse().map(function(x){return '<button class="li tnum" data-act="dmark" data-m="run" data-d="'+x[0]+'"><span>'+decDate(x[0])+'</span><span style="color:var(--run)">'+fmt1(x[1])+' км</span></button>'}).join('')+'</div>';
+  return h+'<button class="btn lime" data-act="dmark" data-m="run" data-d="'+T()+'">записать пробежку</button>';
 }
 function decReadView(){
-  var ch=curCh(), t=T(), readToday=chOn(t)>0, plan=Math.max(0,Math.min(CH,readToday?lastDay():lastDay()-1)), dif=ch-plan, left=CH-ch, st;
-  if(left===0)st='Книга дочитана. Можно звать подругу обсуждать, кто убийца.';
-  else if(dif>=0)st=dif===0?'Ровно по плану: глава в день.':'Впереди плана на '+dif+' '+pl(dif,'главу','главы','глав')+'.';
-  else{var b=-dif;st='Отстаёшь на '+b+' '+pl(b,'главу','главы','глав')+' от плана «глава в день». Можно прочитать на одну больше или просто сдвинуть финиш.'}
-  var fin=(readToday?t:t-1)+left, finTxt=left===0?'':fin<=N?'При главе в день финиш '+fin+' декабря.':'При главе в день финиш в январе, '+(fin-N)+'-го.';
-  var bar='<div class="chunks" style="grid-template-columns:repeat('+CH+',minmax(0,1fr))">';
+  var ch=curCh(), bar='<div class="chunks" style="grid-template-columns:repeat('+CH+',minmax(0,1fr))" aria-label="прочитано '+ch+' из '+CH+' глав">';
   for(var i=1;i<=CH;i++)bar+='<span style="'+(i<=ch?'background:var(--read)':'')+'"></span>';
   bar+='</div>';
-  var log=[];for(var d=lastDay();d>=1;d--){var c=chOn(d);if(c)log.push('<li class="it"><button class="it-m" data-act="dmark" data-m="read" data-d="'+d+'"><span class="nm">'+decDate(d)+'</span></button><span class="amt" style="color:var(--read)">+'+c+' '+pl(c,'глава','главы','глав')+'</span></li>')}
-  return '<div class="cols"><div><div class="box"><div class="eyebrow"><span class="keep">'+AUTHOR+' · '+esc(BOOK)+'</span></div><div class="big tnum" style="color:var(--read)">'+ch+' <small>из '+CH+' глав</small></div>'+bar+'</div>'+
-    '<button class="btn lime" style="margin-top:12px" data-act="dmark" data-m="read" data-d="'+T()+'">Отметить главу</button></div>'+
-    '<div><p style="margin:0 0 6px;font-size:14.5px">'+st+'</p><p class="muted" style="margin:0 0 14px">'+finTxt+'</p><div class="sec-h">Чтение по дням</div>'+(log.length?'<ul class="list">'+log.join('')+'</ul>':'<p class="empty">Пока пусто</p>')+'</div></div>';
+  return '<div class="box"><div class="eyebrow keep">'+AUTHOR+'</div><div class="big tnum" style="color:var(--read)">глава '+ch+' из '+CH+'</div>'+bar+'</div>'+
+    '<button class="btn lime" data-act="dmark" data-m="read" data-d="'+T()+'">отметить главу</button>';
 }
 function decCalView(){
-  var g='<div class="cal">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(function(s){return '<div class="dow">'+s+'</div>'}).join('');
+  var g='<div class="cal">'+['пн','вт','ср','чт','пт','сб','вс'].map(function(x){return '<div class="dow">'+x+'</div>'}).join('');
   var off=(new Date(Y,M,1).getDay()+6)%7;for(var i=0;i<off;i++)g+='<div></div>';
   var past=lastDay(), t=todayNum();
   for(var d=1;d<=N;d++){var k=+dv(d).km||0, c=chOn(d);
@@ -359,38 +388,44 @@ function decCalView(){
       '<span class="n tnum">'+d+'</span>'+(k?'<span class="k tnum">'+fmt1(k)+' км</span>':'')+(c?'<span class="c tnum">+'+c+' гл.</span>':'')+'</button>'}
   g+='</div>';
   var r=runs();
-  return '<div class="cols"><div>'+g+'</div><div><div class="box"><div class="eyebrow">Декабрь</div>'+
-    '<div class="mid" style="color:var(--run)">'+r.length+' '+pl(r.length,'день','дня','дней')+' бега</div>'+
-    '<div class="mid" style="color:var(--read)">глава '+curCh()+' из '+CH+'</div>'+
-    '<p class="muted" style="margin:6px 0 0;font-size:13px">Нажми на день, чтобы поправить запись. День длится до 5:59, новый начинается в 6:00.</p></div></div></div>';
+  return g+'<div class="legend"><span><i style="background:var(--run)"></i>бег: '+r.length+' '+pl(r.length,'день','дня','дней')+'</span><span><i style="background:var(--read)"></i>чтение: глава '+curCh()+'/'+CH+'</span></div>';
 }
-var decDraft=null;
+var decDraft=null, autoT=null;
 function decMarkPop(d,mode){
+  if(decDraft&&decDraft.mode==='run'&&!$('pop').hidden)saveRun();
   var v=dv(d), before=chBefore(d), t=todayNum();
   decDraft={d:d,mode:mode,km:v.km?fmt1(v.km):'',ch:typeof v.ch==='number'?v.ch:before};
-  var title=d===t?'Сегодня':(t&&d===t-1?'Вчера':d+' декабря');
+  var title=d===t?'сегодня':(t&&d===t-1?'вчера':d+' декабря');
   var h='<div class="pop-head"><div><h2>'+title+'</h2><p>'+d+' декабря, '+DOWF[new Date(Y,M,d).getDay()]+'</p></div>'+
-    '<div class="row2" style="flex:none;gap:6px"><button class="x" data-act="dday" data-v="'+(d-1)+'"'+(d<=1?' disabled':'')+' aria-label="Предыдущий день">◀</button>'+
-    '<button class="x" data-act="dday" data-v="'+(d+1)+'"'+(d>=lastDay()?' disabled':'')+' aria-label="Следующий день">▶</button>'+
-    '<button class="x" data-act="popclose" aria-label="Закрыть">✕</button></div></div>';
-  if(mode!=='read')h+='<div class="field"><label for="kmIn">Пробежал, км</label><input class="in tnum" id="kmIn" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(decDraft.km)+'"></div>';
-  if(mode!=='run')h+='<div class="field"><span>Дочитал до главы</span><div class="stepper"><button data-act="dch" data-v="-1" aria-label="На главу меньше">−</button><div class="val tnum" id="chVal"></div><button data-act="dch" data-v="1" aria-label="На главу больше">+</button></div></div>';
-  h+='<button class="btn lime" data-act="dsave">Сохранить</button>';
-  if(v.km||typeof v.ch==='number')h+='<button class="link" data-act="dclear">Очистить день</button>';
+    '<div class="row2" style="flex:none;gap:6px"><button class="x" data-act="dday" data-v="'+(d-1)+'"'+(d<=1?' disabled':'')+' aria-label="предыдущий день">◀</button>'+
+    '<button class="x" data-act="dday" data-v="'+(d+1)+'"'+(d>=lastDay()?' disabled':'')+' aria-label="следующий день">▶</button>'+
+    '<button class="x" data-act="popclose" aria-label="закрыть">✕</button></div></div>';
+  if(mode!=='read')h+='<div class="field"><label for="kmIn">пробежал</label><div class="km"><input id="kmIn" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(decDraft.km)+'"><span>км</span></div></div>';
+  if(mode!=='run')h+='<div class="field"><span>дочитал до главы</span><div class="stepper"><button data-act="dch" data-v="-1" aria-label="на главу меньше">−</button><div class="val tnum" id="chVal"></div><button data-act="dch" data-v="1" aria-label="на главу больше">+</button></div></div>';
+  if(mode!=='run')h+='<button class="btn lime" data-act="dsave">сохранить</button>';
   openPop(h,{type:'dmark'});
   updCh();
-  var inp=$('kmIn');if(inp&&mode==='run'){try{inp.focus()}catch(e){}}
+  var inp=$('kmIn');
+  if(inp){inp.addEventListener('input',function(){decDraft.km=inp.value;if(decDraft.mode==='run'){clearTimeout(autoT);autoT=setTimeout(saveRun,700)}});
+    if(mode==='run'){try{inp.focus()}catch(e){}}}
 }
-function updCh(){var el=$('chVal');if(!el||!decDraft)return;var n=decDraft.ch-chBefore(decDraft.d);el.innerHTML=esc('Глава '+decDraft.ch)+'<small>'+(n>0?'за день +'+n+' '+pl(n,'глава','главы','глав'):'за день ничего')+'</small>'}
-function decSave(clear){
-  var d=decDraft.d, before=chBefore(d), inp=$('kmIn');
-  var km=clear?0:parseFloat(String(inp?inp.value:decDraft.km).replace(',','.').replace(/[^\d.]/g,''));
-  var rec=clear?{}:clone(dv(d));
-  if(!clear){if(inp){if(km>0)rec.km=Math.round(km*100)/100;else delete rec.km}
-    if(decDraft.mode!=='run'){if(decDraft.ch!==before)rec.ch=decDraft.ch;else delete rec.ch}}
+function updCh(){var el=$('chVal');if(!el||!decDraft)return;var n=decDraft.ch-chBefore(decDraft.d);el.innerHTML=esc('глава '+decDraft.ch)+'<small>'+(n>0?'за день +'+n+' '+pl(n,'глава','главы','глав'):'за день ничего')+'</small>'}
+// бег сохраняется сам, без кнопки
+function saveRun(){
+  clearTimeout(autoT);if(!decDraft)return;
+  var d=decDraft.d,k=parseFloat(String(decDraft.km).replace(',','.').replace(/[^\d.]/g,''));
+  var rec=clone(dv(d));if(k>0)rec.km=Math.round(k*100)/100;else delete rec.km;
+  var before=JSON.stringify(ST.dec.days);
   if(Object.keys(rec).length)ST.dec.days[String(d)]=rec;else delete ST.dec.days[String(d)];
-  save();closePop();renderAll();
-  toast(clear?'День очищен':rec.km&&decDraft.mode!=='read'?'+'+fmt1(rec.km)+' км':'Сохранено');
+  if(JSON.stringify(ST.dec.days)===before)return;
+  save();renderHud();renderQuests();drawNow();if(cur)renderWin();
+}
+function decSave(){
+  var d=decDraft.d,before=chBefore(d),inp=$('kmIn');
+  var k=parseFloat(String(inp?inp.value:decDraft.km).replace(',','.').replace(/[^\d.]/g,''));
+  var rec={};if(k>0)rec.km=Math.round(k*100)/100;if(decDraft.ch!==before)rec.ch=decDraft.ch;
+  if(Object.keys(rec).length)ST.dec.days[String(d)]=rec;else delete ST.dec.days[String(d)];
+  decDraft=null;save();closePop();renderAll();
 }
 
 /* ================= ПОДТЯГИВАНИЯ ================= */
@@ -850,7 +885,7 @@ function menuView(){
 
 /* ================= окна ================= */
 var WINS={
-  dec:{title:'декабрь',color:'var(--run)',tabs:[['run','бег'],['read','чтение'],['cal','мой календарь']]},
+  dec:{title:'бег',color:'var(--run)',tabs:[],narrow:true},
   pull:{title:'подтягивания',color:'var(--pull)',tabs:[['today','сегодня'],['plan','план'],['log','журнал'],['me','профиль']]},
   debts:{title:'долги',color:'var(--debt)',tabs:[['today','сегодня'],['week','неделя'],['people','люди'],['set','настройки']]},
   menu:{title:'сохранение',color:'var(--lime)',tabs:[]}
@@ -865,7 +900,10 @@ function openWin(kind,tab){
 function closeWin(){$('win').hidden=true;cur=null;renderAll();if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}}
 function renderWin(){
   if(!cur)return;var w=WINS[cur.kind];
-  $('winTitle').innerHTML='<i style="background:'+w.color+'"></i>'+w.title;
+  var title=w.title,col=w.color;
+  if(cur.kind==='dec'){title=cur.tab==='run'?'бег':cur.tab==='read'?'<span class="keep">'+esc(BOOK)+'</span>':'мой календарь';col=cur.tab==='run'?'var(--run)':cur.tab==='read'?'var(--read)':'var(--lime)'}
+  $('winTitle').innerHTML='<i style="background:'+col+'"></i>'+title;
+  document.querySelector('.win-box').classList.toggle('narrow',!!w.narrow);
   $('winTabs').innerHTML=(cur.tab==='none'?[]:w.tabs).map(function(t){return '<button class="tab" data-act="tab" data-t="'+t[0]+'"'+(t[0]===cur.tab?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
   var b=$('winBody'),h='';
   if(cur.kind==='dec')h=cur.tab==='run'?decRunView():cur.tab==='read'?decReadView():decCalView();
@@ -876,7 +914,7 @@ function renderWin(){
 }
 var popCtx=null;
 function openPop(html,ctx){popCtx=ctx||{};$('popBox').innerHTML=html;$('pop').hidden=false}
-function closePop(){$('pop').hidden=true;popCtx=null;$('popBox').innerHTML=''}
+function closePop(){if(popCtx&&popCtx.type==='dmark'&&decDraft&&decDraft.mode==='run')saveRun();$('pop').hidden=true;popCtx=null;$('popBox').innerHTML=''}
 
 /* ================= квесты дня и HUD ================= */
 function quests(){
@@ -1070,11 +1108,10 @@ document.addEventListener('click',function(ev){
     case 'tab':cur.tab=b.getAttribute('data-t');renderWin();$('winBody').scrollTop=0;break;
     case 'popclose':closePop();break;
     /* декабрь */
-    case 'dmark':decMarkPop(+b.getAttribute('data-d'),b.getAttribute('data-m'));break;
+    case 'dmark':if(cur&&cur.kind==='dec'){$('win').hidden=true;cur=null}decMarkPop(+b.getAttribute('data-d'),b.getAttribute('data-m'));break;
     case 'dday':var nd=+b.getAttribute('data-v');if(nd>=1&&nd<=lastDay())decMarkPop(nd,decDraft.mode);break;
     case 'dch':decDraft.ch=Math.max(0,Math.min(CH,decDraft.ch+(+b.getAttribute('data-v'))));updCh();break;
-    case 'dsave':decSave(false);break;
-    case 'dclear':decSave(true);break;
+    case 'dsave':decSave();break;
     /* турник */
     case 'ptick':x=+b.getAttribute('data-i');ST.pull.draft.done[x]=!ST.pull.draft.done[x];save();renderWin();renderQuests();break;
     case 'preps':pRepsPop(+b.getAttribute('data-i'));break;
@@ -1121,7 +1158,7 @@ document.addEventListener('click',function(ev){
 });
 $('fileIn').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){handleImportText(r.result)};r.onerror=function(){toast('Не получилось прочитать файл')};r.readAsText(f)});
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(!$('pop').hidden)closePop();else if(!$('win').hidden)closeWin()});
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='kmIn')decSave(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='kmIn'){if(decDraft&&decDraft.mode==='run')closePop();else decSave()}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)renderAll()});
 setInterval(function(){if($('win').hidden&&$('pop').hidden&&!document.hidden){renderHud();renderQuests()}},60000);
 
