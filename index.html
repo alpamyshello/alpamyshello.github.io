@@ -158,6 +158,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 .field label,.field>span{font-size:13px;font-weight:800}
 .in{width:100%;background:var(--card2);border:2px solid var(--line);color:var(--fg);font:700 17px var(--font);padding:11px 12px;border-radius:0;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 .in:focus{border-color:var(--lime);outline:none}
+input[type=date].in,input[type=time].in{min-height:48px;text-align:left}
+.row2 .field{min-width:0;flex:1}
+.stack{display:flex;flex-direction:column;gap:10px}
 textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resize:vertical}
 .stepper{display:flex;align-items:center;gap:8px;background:var(--card2);padding:4px}
 .stepper button{background:var(--card);width:50px;height:50px;font:400 18px var(--pixel);border:2px solid var(--ink)}
@@ -193,12 +196,6 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
 .cal button .c{color:var(--read)}
 .cal button .w{color:var(--work)}
 .cal button .m{color:var(--med)}
-.med-clock{font:400 44px/1.2 var(--pixel);text-align:center;padding:10px 0 4px}
-.med-orb{width:70px;height:70px;margin:4px auto 0;background:var(--med);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transform:scale(.55);opacity:.5}
-.med-orb.on{animation:breath 10s steps(12) infinite;opacity:1}
-.med-hint{text-align:center;color:var(--muted);font-size:13px;margin:0}
-@keyframes breath{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.med-orb.on{animation:none;transform:none}}
 .cal button.future{background:transparent;border-style:dashed;color:var(--faint)}
 .cal button.future .w{color:var(--work)}
 .quest.shift b{text-decoration:none!important;color:var(--fg)!important}
@@ -357,7 +354,13 @@ function load(){
   s.pull=s.pull&&Array.isArray(s.pull.entries)?s.pull:{entries:[]};
   s.ui=s.ui||{};
   if(!s.shifts||typeof s.shifts!=='object')s.shifts=clone(SEED.shifts);
-  if(!s.med||typeof s.med!=='object')s.med={days:{},len:5,run:null};
+  if(!s.med||typeof s.med!=='object')s.med={};
+  if(!Array.isArray(s.med.log)){
+    // перенос из таймера: минуты по дням становятся записями; ночная медитация 1 декабря была в 5:10
+    s.med.log=Object.keys(s.med.days||{}).map(function(d){return {id:newId(),day:d,time:d==='2026-12-01'?'05:10':null,sec:Math.round(+s.med.days[d]*60)}}).filter(function(e){return e.sec>0});
+    if(!s.med.log.some(function(e){return e.day==='2026-12-01'}))s.med.log.push({id:newId(),day:'2026-12-01',time:'05:10',sec:300});
+    delete s.med.days;delete s.med.run;delete s.med.len;
+  }
   if(s.debts)s.debts=dNormalize(s.debts);
   return s;
 }
@@ -402,14 +405,14 @@ function decCalView(){
   var past=lastDay(), t=todayNum();
   for(var d=1;d<=N;d++){var k=+dv(d).km||0, c=chOn(d), w=hasShift(decYmd(d));
     g+='<button class="'+(d===t?'today':'')+(d>past?' future':'')+'" data-act="dmark" data-m="'+(d>past?'shift':'both')+'" data-d="'+d+'" aria-label="'+d+' декабря'+(w?', смена':'')+(k?', '+fmt1(k)+' км':'')+(c?', '+c+' гл.':'')+'">'+
-      '<span class="n tnum">'+d+'</span>'+(w?'<span class="w">смена</span>':'')+(medMin(decYmd(d))?'<span class="m tnum">'+medMin(decYmd(d))+' мин</span>':'')+(k?'<span class="k tnum">'+fmt1(k)+' км</span>':'')+(c?'<span class="c tnum">+'+c+' гл.</span>':'')+'</button>'}
+      '<span class="n tnum">'+d+'</span>'+(w?'<span class="w">смена</span>':'')+(medSec(decYmd(d))?'<span class="m tnum">'+Math.max(1,Math.round(medSec(decYmd(d))/60))+' мин</span>':'')+(k?'<span class="k tnum">'+fmt1(k)+' км</span>':'')+(c?'<span class="c tnum">+'+c+' гл.</span>':'')+'</button>'}
   g+='</div>';
   var r=runs();
   return g+'<div class="legend"><span><i style="background:var(--run)"></i>бег: '+r.length+' '+pl(r.length,'день','дня','дней')+'</span><span><i style="background:var(--read)"></i>чтение: глава '+curCh()+'/'+CH+'</span><span><i style="background:var(--work)"></i>смены: '+monthShifts()+'</span><span><i style="background:var(--med)"></i>медитация: '+monthMed()+' '+pl(monthMed(),'день','дня','дней')+'</span></div>';
 }
 function decYmd(d){return Y+'-'+pad(M+1)+'-'+pad(d)}
 function hasShift(ds){return Object.prototype.hasOwnProperty.call(ST.shifts,ds)}
-function monthMed(){var n=0;for(var d=1;d<=N;d++)if(medMin(decYmd(d)))n++;return n}
+function monthMed(){var n=0;for(var d=1;d<=N;d++)if(medSec(decYmd(d)))n++;return n}
 function monthShifts(){var n=0;for(var d=1;d<=N;d++)if(hasShift(decYmd(d)))n++;return n}
 function nextShift(from){var ks=Object.keys(ST.shifts).filter(function(k){return k>from}).sort();return ks[0]||null}
 var decDraft=null, autoT=null;
@@ -459,48 +462,37 @@ function decSave(){
 }
 
 /* ================= МЕДИТАЦИЯ ================= */
-// таймер держится на времени окончания, поэтому переживает блокировку экрана и перезагрузку
+// только ручной ввод: дата (по правилу «день до 5:59»), время начала, минуты и секунды
 function medToday(){return dayOf(DAY_ROLL)}
-function medMin(ds){return +ST.med.days[ds]||0}
-function medLeft(){var r=ST.med.run;return r?Math.max(0,r.end-Date.now()):0}
-function mmss(ms){var t=Math.ceil(ms/1000),m=Math.floor(t/60),x=t%60;return pad(m)+':'+pad(x)}
+function medSec(ds){return ST.med.log.filter(function(e){return e.day===ds}).reduce(function(t,e){return t+e.sec},0)}
+function medMin(ds){return Math.floor(medSec(ds)/60)}
+function dur(sec){var m=Math.floor(sec/60),x=sec%60;return (m?m+' мин':'')+(m&&x?' ':'')+(x?x+' с':'')||'0 с'}
+function nowHM(){var n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())}
 function medView(){
-  var r=ST.med.run,len=ST.med.len||5,today=medMin(medToday());
-  var h='<div class="box"><div class="eyebrow">сегодня</div><div class="mid tnum" style="color:var(--med)">'+(today?today+' мин':'ещё не было')+'</div></div>';
-  h+='<div class="med-orb'+(r?' on':'')+'" aria-hidden="true"></div>';
-  h+='<div class="med-clock tnum" id="medClock">'+(r?mmss(medLeft()):pad(len)+':00')+'</div>';
-  if(r)h+='<p class="med-hint">вдох, пока квадрат растёт, выдох, пока сжимается</p><button class="btn" data-act="medstop">закончить</button>';
-  else h+='<div class="seg">'+[3,5,10,15,20].map(function(m){return '<button data-act="medlen" data-v="'+m+'" aria-pressed="'+(m===len)+'">'+m+'</button>'}).join('')+'</div>'+
-    '<button class="btn lime" data-act="medgo">начать</button><button class="link" data-act="medlog">медитировал без таймера, записать '+len+' мин</button>';
-  return h;
+  var t=medToday(),sec=medSec(t);
+  var h='<div class="cols even"><div class="stack"><div class="box"><div class="eyebrow">сегодня</div><div class="mid tnum" style="color:var(--med)">'+(sec?dur(sec):'ещё не было')+'</div></div>'+
+    '<div class="row2"><div class="field"><label for="mdDay">день</label><input class="in" id="mdDay" type="date" value="'+t+'"></div>'+
+    '<div class="field"><label for="mdTime">во сколько</label><input class="in" id="mdTime" type="time" value="'+nowHM()+'"></div></div>'+
+    '<div class="row2"><div class="field"><label for="mdMin">минуты</label><input class="in tnum" id="mdMin" inputmode="numeric" autocomplete="off" placeholder="0"></div>'+
+    '<div class="field"><label for="mdSec">секунды</label><input class="in tnum" id="mdSec" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>'+
+    '<button class="btn lime" data-act="medsave">записать</button></div><div>';
+  var log=ST.med.log.slice().sort(function(x,y){return x.day!==y.day?(x.day<y.day?1:-1):((x.time||'')<(y.time||'')?1:-1)});
+  if(log.length){
+    h+='<div class="sec-h">история<span>'+log.length+'</span></div><div class="dlist">'+log.map(function(e){
+      return '<button class="li tnum" data-act="medentry" data-id="'+esc(e.id)+'"><span>'+fD(e.day)+(e.time?', '+e.time:'')+'</span><span style="color:var(--med)">'+dur(e.sec)+'</span></button>'}).join('')+'</div>';
+  }else h+='<p class="empty">история пока пустая</p>';
+  return h+'</div></div>';
 }
-var medTick=null, audioCtx=null;
-function beep(){try{if(!audioCtx)return;var t=audioCtx.currentTime;[0,0.45,0.9].forEach(function(o){var g=audioCtx.createGain(),osc=audioCtx.createOscillator();osc.type='sine';osc.frequency.value=528;
-  g.gain.setValueAtTime(0.0001,t+o);g.gain.exponentialRampToValueAtTime(0.25,t+o+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+o+0.4);osc.connect(g);g.connect(audioCtx.destination);osc.start(t+o);osc.stop(t+o+0.42)})}catch(e){}}
-var wakeLock=null;
-function medStart(){
-  var len=ST.med.len||5;ST.med.run={start:Date.now(),end:Date.now()+len*60000,len:len,day:medToday()};save();
-  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')audioCtx.resume()}}catch(e){}
-  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wakeLock=l},function(){})}catch(e){}
-  renderWin();medWatch();
+function medSave(){
+  var day=$('mdDay').value,time=$('mdTime').value,sec=digits($('mdMin').value)*60+digits($('mdSec').value);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)){toast('выбери день');return}
+  if(sec<=0){toast('впиши минуты или секунды');return}
+  ST.med.log.push({id:newId(),day:day,time:time||null,sec:sec});save();renderAll();toast('+'+dur(sec)+' медитации');
 }
-function medAdd(day,mins){if(mins<1)return;ST.med.days[day]=medMin(day)+mins}
-function medEnd(done){
-  var r=ST.med.run;if(!r)return;ST.med.run=null;
-  var mins=done?r.len:Math.floor((Date.now()-r.start)/60000);
-  medAdd(r.day,mins);save();clearInterval(medTick);medTick=null;
-  try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}
-  if(done)beep();
-  toast(mins>=1?'+'+mins+' мин медитации':'меньше минуты, не записал');
-  renderAll();
-}
-function medWatch(){
-  clearInterval(medTick);if(!ST.med.run)return;
-  medTick=setInterval(function(){
-    if(!ST.med.run){clearInterval(medTick);return}
-    if(medLeft()<=0){medEnd(true);return}
-    var c=$('medClock');if(c)c.textContent=mmss(medLeft());
-  },250);
+function medEntryPop(id){
+  var e=ST.med.log.filter(function(x){return x.id===id})[0];if(!e)return;
+  openPop('<div class="pop-head"><div><h2>'+dur(e.sec)+'</h2><p>'+fLong(e.day)+(e.time?', '+e.time:'')+'</p></div><button class="x" data-act="popclose" aria-label="закрыть">✕</button></div>'+
+    '<button class="link red" data-act="meddel" data-id="'+esc(id)+'">удалить запись</button>',{type:'medentry',confirm:false});
 }
 
 /* ================= ПОДТЯГИВАНИЯ ================= */
@@ -961,7 +953,7 @@ function menuView(){
 /* ================= окна ================= */
 var WINS={
   dec:{title:'бег',color:'var(--run)',tabs:[],narrow:true},
-  med:{title:'медитация',color:'var(--med)',tabs:[],narrow:true},
+  med:{title:'медитация',color:'var(--med)',tabs:[]},
   pull:{title:'подтягивания',color:'var(--pull)',tabs:[['today','сегодня'],['plan','план'],['log','журнал'],['me','профиль']]},
   debts:{title:'долги',color:'var(--debt)',tabs:[['today','сегодня'],['week','неделя'],['people','люди'],['set','настройки']]},
   menu:{title:'сохранение',color:'var(--lime)',tabs:[]}
@@ -1003,9 +995,8 @@ function quests(){
     q.push(c>0?{c:'var(--read)',t:'Чтение',s:'+'+c+' '+pl(c,'глава','главы','глав')+' · '+ch+'/'+CH,done:true,act:'open',w:'dec',tab:'read'}:
       ch>=CH?{c:'var(--read)',t:'Книга дочитана',s:'зови подругу обсуждать',done:true,act:'open',w:'dec',tab:'read'}:{c:'var(--read)',t:'Глава '+(ch+1),s:'<span class="keep">'+esc(BOOK)+'</span>',act:'dmark',m:'read',d:t});
   }
-  var mt=medMin(medToday());
-  q.push(mt>0?{c:'var(--med)',t:'медитация',s:mt+' мин',done:true,act:'open',w:'med',tab:'main'}:
-    ST.med.run?{c:'var(--med)',t:'медитация идёт',s:'осталось '+Math.ceil(medLeft()/60000)+' мин',act:'open',w:'med',tab:'main'}:{c:'var(--med)',t:'медитация',s:(ST.med.len||5)+' минут на кресле',act:'open',w:'med',tab:'main'});
+  var ms=medSec(medToday());
+  q.push(ms>0?{c:'var(--med)',t:'медитация',s:dur(ms),done:true,act:'open',w:'med',tab:'main'}:{c:'var(--med)',t:'медитация',s:'записать вручную',act:'open',w:'med',tab:'main'});
   return q;
 }
 function renderQuests(){
@@ -1189,10 +1180,10 @@ document.addEventListener('click',function(ev){
   var a=b.getAttribute('data-act'),C,d,p,x;
   switch(a){
     case 'open':openWin(b.getAttribute('data-w'),b.getAttribute('data-t'));break;
-    case 'medlen':ST.med.len=+b.getAttribute('data-v');save();renderWin();break;
-    case 'medgo':medStart();break;
-    case 'medstop':medEnd(false);break;
-    case 'medlog':medAdd(medToday(),ST.med.len||5);save();renderAll();toast('+'+(ST.med.len||5)+' мин медитации');break;
+    case 'medsave':medSave();break;
+    case 'medentry':medEntryPop(b.getAttribute('data-id'));break;
+    case 'meddel':if(!popCtx.confirm){popCtx.confirm=true;b.textContent='нажми ещё раз, чтобы удалить';break}
+      var mid=b.getAttribute('data-id');ST.med.log=ST.med.log.filter(function(x){return x.id!==mid});save();closePop();renderAll();toast('запись удалена');break;
     case 'menu':openWin('menu');break;
     case 'close':closeWin();break;
     case 'tab':cur.tab=b.getAttribute('data-t');renderWin();$('winBody').scrollTop=0;break;
@@ -1249,12 +1240,11 @@ document.addEventListener('click',function(ev){
 $('fileIn').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){handleImportText(r.result)};r.onerror=function(){toast('Не получилось прочитать файл')};r.readAsText(f)});
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(!$('pop').hidden)closePop();else if(!$('win').hidden)closeWin()});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='kmIn'){if(decDraft&&decDraft.mode==='run')closePop();else decSave()}});
-document.addEventListener('visibilitychange',function(){if(document.hidden)return;if(ST.med.run&&medLeft()<=0)medEnd(true);else{if(ST.med.run&&!wakeLock&&navigator.wakeLock)try{navigator.wakeLock.request('screen').then(function(l){wakeLock=l},function(){})}catch(e){}renderAll()}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)renderAll()});
 setInterval(function(){if($('win').hidden&&$('pop').hidden&&!document.hidden){renderHud();renderQuests()}},60000);
 
 /* ================= старт ================= */
 ST=load();save();
-if(ST.med.run){if(medLeft()<=0)medEnd(true);else medWatch()}
 fit();renderAll();
 if(!reduce)requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
