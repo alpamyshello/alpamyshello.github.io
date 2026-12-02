@@ -516,7 +516,7 @@ function streakView(){
   var foot='<div class="ab-foot"><span>лучший: '+stShort(stBest())+'</span><button class="link" data-act="streset">сорвался</button></div>';
   var hist=ST.streak.past.length?'<div class="sec-h" style="margin-top:10px">прошлые попытки<span>'+ST.streak.past.length+'</span></div><div class="dlist">'+
     ST.streak.past.slice().reverse().map(function(x){return '<div class="li tnum"><span>'+fDT(x.start)+'</span><span style="color:var(--clean)">'+stShort(x.end-x.start)+'</span></div>'}).join('')+'</div>':'';
-  return '<div class="cols ab">'+hero+'<div>'+tiles+foot+hist+'</div></div>';
+  return hero;
 }
 function stDTInputs(ts){var d=new Date(ts);
   return '<div class="row2"><input class="in" id="stDay" type="date" aria-label="день" value="'+ymd(d)+'"><input class="in" id="stTime" type="time" aria-label="время" value="'+pad(d.getHours())+':'+pad(d.getMinutes())+'"></div>'}
@@ -1061,7 +1061,7 @@ function menuView(){
 /* ================= окна ================= */
 var WINS={
   dec:{title:'бег',color:'var(--run)',tabs:[],narrow:true},
-  streak:{title:'воздержание',color:'var(--clean)',tabs:[]},
+  streak:{title:'воздержание',color:'var(--clean)',tabs:[],narrow:true},
   med:{title:'медитация',color:'var(--med)',tabs:[]},
   pull:{title:'подтягивания',color:'var(--pull)',tabs:[['today','сегодня'],['plan','план'],['log','журнал'],['me','профиль']]},
   debts:{title:'долги',color:'var(--debt)',tabs:[['today','сегодня'],['week','неделя'],['people','люди'],['set','настройки']]},
