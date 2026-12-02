@@ -29,7 +29,7 @@
 :root{
   --bg:#17151d; --grid:#1d1a24; --fg:#ece8df; --muted:#9d98a6; --faint:#5f5a69; --ink:#000;
   --line:#34303d; --card:#24212c; --card2:#2e2a37; --lime:#c7de6c; --lime-fg:#17151d;
-  --run:#f2845a; --read:#8f97ef; --pull:#4cc3a8; --debt:#f0c24a; --bad:#f26a62; --good:#7fd38a;
+  --run:#f2845a; --read:#8f97ef; --pull:#4cc3a8; --debt:#f0c24a; --work:#e7a0d8; --bad:#f26a62; --good:#7fd38a;
   --red:#f25d55; --teal:#30bdae; --yellow:#f2be43; --green:#45c171;
   --pixel:"Press Start 2P","Manrope",system-ui,monospace;
   --font:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -191,6 +191,10 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
 .cal button .n{font:400 9px/1.6 var(--pixel)}
 .cal button .k{color:var(--run)}
 .cal button .c{color:var(--read)}
+.cal button .w{color:var(--work)}
+.cal button.future{background:transparent;border-style:dashed;color:var(--faint)}
+.cal button.future .w{color:var(--work)}
+.quest.shift b{text-decoration:none!important;color:var(--fg)!important}
 .cal button.today{border-color:var(--lime)}
 .cal button:disabled{background:transparent;border-style:dashed;color:var(--faint)}
 .daygrp{margin:10px 0 0}
@@ -322,6 +326,9 @@ var LS='1in8b-v1';
 // стартовые записи, перенесённые из старых трекеров (комната и подтягивания); долги сюда не кладём — сайт публичный
 var SEED={
   dec:{days:{"1":{ch:1,km:2.7}}},
+  // смены официантом: 2/2 до 15 декабря; пустая строка — смена без известного времени
+  shifts:{"2026-11-20":"16:00–00:00","2026-11-21":"17:00–00:00","2026-11-23":"10:00–00:00","2026-11-25":"16:00–00:00","2026-11-26":"10:00–00:00","2026-11-27":"10:00–00:00",
+    "2026-12-02":"08:00–00:00","2026-12-03":"10:00–00:00","2026-12-06":"","2026-12-07":"","2026-12-10":"","2026-12-11":"","2026-12-14":"","2026-12-15":""},
   pull:{entries:[
     {id:'start-2026-11-01',baseline:true,createdAt:1793545200000,date:'2026-11-01',note:'10 чистых',planned:[10],sets:[10],type:'T'},
     {id:'l1793803389490',createdAt:1793803389490,date:'2026-11-04',note:'Последние 8 повторов — нечистые, с раскачкой.',planned:[6,6,6,6,6],sets:[6,6,6,6,6],type:'A'},
@@ -341,6 +348,7 @@ function load(){
   s.dec=s.dec&&s.dec.days?s.dec:{days:{}};
   s.pull=s.pull&&Array.isArray(s.pull.entries)?s.pull:{entries:[]};
   s.ui=s.ui||{};
+  if(!s.shifts||typeof s.shifts!=='object')s.shifts=clone(SEED.shifts);
   if(s.debts)s.debts=dNormalize(s.debts);
   return s;
 }
@@ -383,28 +391,36 @@ function decCalView(){
   var g='<div class="cal">'+['пн','вт','ср','чт','пт','сб','вс'].map(function(x){return '<div class="dow">'+x+'</div>'}).join('');
   var off=(new Date(Y,M,1).getDay()+6)%7;for(var i=0;i<off;i++)g+='<div></div>';
   var past=lastDay(), t=todayNum();
-  for(var d=1;d<=N;d++){var k=+dv(d).km||0, c=chOn(d);
-    g+='<button class="'+(d===t?'today':'')+'"'+(d>past?' disabled':'')+' data-act="dmark" data-m="both" data-d="'+d+'" aria-label="'+d+' декабря'+(k?', '+fmt1(k)+' км':'')+(c?', '+c+' гл.':'')+'">'+
-      '<span class="n tnum">'+d+'</span>'+(k?'<span class="k tnum">'+fmt1(k)+' км</span>':'')+(c?'<span class="c tnum">+'+c+' гл.</span>':'')+'</button>'}
+  for(var d=1;d<=N;d++){var k=+dv(d).km||0, c=chOn(d), w=hasShift(decYmd(d));
+    g+='<button class="'+(d===t?'today':'')+(d>past?' future':'')+'" data-act="dmark" data-m="'+(d>past?'shift':'both')+'" data-d="'+d+'" aria-label="'+d+' декабря'+(w?', смена':'')+(k?', '+fmt1(k)+' км':'')+(c?', '+c+' гл.':'')+'">'+
+      '<span class="n tnum">'+d+'</span>'+(w?'<span class="w">смена</span>':'')+(k?'<span class="k tnum">'+fmt1(k)+' км</span>':'')+(c?'<span class="c tnum">+'+c+' гл.</span>':'')+'</button>'}
   g+='</div>';
   var r=runs();
-  return g+'<div class="legend"><span><i style="background:var(--run)"></i>бег: '+r.length+' '+pl(r.length,'день','дня','дней')+'</span><span><i style="background:var(--read)"></i>чтение: глава '+curCh()+'/'+CH+'</span></div>';
+  return g+'<div class="legend"><span><i style="background:var(--run)"></i>бег: '+r.length+' '+pl(r.length,'день','дня','дней')+'</span><span><i style="background:var(--read)"></i>чтение: глава '+curCh()+'/'+CH+'</span><span><i style="background:var(--work)"></i>смены: '+monthShifts()+'</span></div>';
 }
+function decYmd(d){return Y+'-'+pad(M+1)+'-'+pad(d)}
+function hasShift(ds){return Object.prototype.hasOwnProperty.call(ST.shifts,ds)}
+function monthShifts(){var n=0;for(var d=1;d<=N;d++)if(hasShift(decYmd(d)))n++;return n}
+function nextShift(from){var ks=Object.keys(ST.shifts).filter(function(k){return k>from}).sort();return ks[0]||null}
 var decDraft=null, autoT=null;
 function decMarkPop(d,mode){
   if(decDraft&&decDraft.mode==='run'&&!$('pop').hidden)saveRun();
   var v=dv(d), before=chBefore(d), t=todayNum();
-  decDraft={d:d,mode:mode,km:v.km?fmt1(v.km):'',ch:typeof v.ch==='number'?v.ch:before};
+  var dsy=decYmd(d);
+  decDraft={d:d,mode:mode,km:v.km?fmt1(v.km):'',ch:typeof v.ch==='number'?v.ch:before,shift:hasShift(dsy),time:ST.shifts[dsy]||''};
   var title=d===t?'сегодня':(t&&d===t-1?'вчера':d+' декабря');
   var h='<div class="pop-head"><div><h2>'+title+'</h2><p>'+d+' декабря, '+DOWF[new Date(Y,M,d).getDay()]+'</p></div>'+
     '<div class="row2" style="flex:none;gap:6px"><button class="x" data-act="dday" data-v="'+(d-1)+'"'+(d<=1?' disabled':'')+' aria-label="предыдущий день">◀</button>'+
-    '<button class="x" data-act="dday" data-v="'+(d+1)+'"'+(d>=lastDay()?' disabled':'')+' aria-label="следующий день">▶</button>'+
+    '<button class="x" data-act="dday" data-v="'+(d+1)+'"'+(d>=(mode==='shift'?N:lastDay())?' disabled':'')+' aria-label="следующий день">▶</button>'+
     '<button class="x" data-act="popclose" aria-label="закрыть">✕</button></div></div>';
-  if(mode!=='read')h+='<div class="field"><label for="kmIn">пробежал</label><div class="km"><input id="kmIn" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(decDraft.km)+'"><span>км</span></div></div>';
-  if(mode!=='run')h+='<div class="field"><span>дочитал до главы</span><div class="stepper"><button data-act="dch" data-v="-1" aria-label="на главу меньше">−</button><div class="val tnum" id="chVal"></div><button data-act="dch" data-v="1" aria-label="на главу больше">+</button></div></div>';
+  if(mode==='both'||mode==='shift')h+='<div class="field"><label class="toggle" style="padding:0"><span>смена</span><input type="checkbox" id="shIn"'+(decDraft.shift?' checked':'')+'></label>'+
+    '<input class="in tnum" id="shTime" autocomplete="off" placeholder="время, например 10:00–00:00" value="'+esc(decDraft.time)+'"'+(decDraft.shift?'':' hidden')+'></div>';
+  if(mode!=='read'&&mode!=='shift')h+='<div class="field"><label for="kmIn">пробежал</label><div class="km"><input id="kmIn" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(decDraft.km)+'"><span>км</span></div></div>';
+  if(mode!=='run'&&mode!=='shift')h+='<div class="field"><span>дочитал до главы</span><div class="stepper"><button data-act="dch" data-v="-1" aria-label="на главу меньше">−</button><div class="val tnum" id="chVal"></div><button data-act="dch" data-v="1" aria-label="на главу больше">+</button></div></div>';
   if(mode!=='run')h+='<button class="btn lime" data-act="dsave">сохранить</button>';
   openPop(h,{type:'dmark'});
   updCh();
+  var shIn=$('shIn');if(shIn)shIn.addEventListener('change',function(){$('shTime').hidden=!shIn.checked});
   var inp=$('kmIn');
   if(inp){inp.addEventListener('input',function(){decDraft.km=inp.value;if(decDraft.mode==='run'){clearTimeout(autoT);autoT=setTimeout(saveRun,700)}});
     if(mode==='run'){try{inp.focus()}catch(e){}}}
@@ -423,8 +439,12 @@ function saveRun(){
 function decSave(){
   var d=decDraft.d,before=chBefore(d),inp=$('kmIn');
   var k=parseFloat(String(inp?inp.value:decDraft.km).replace(',','.').replace(/[^\d.]/g,''));
-  var rec={};if(k>0)rec.km=Math.round(k*100)/100;if(decDraft.ch!==before)rec.ch=decDraft.ch;
-  if(Object.keys(rec).length)ST.dec.days[String(d)]=rec;else delete ST.dec.days[String(d)];
+  var shIn=$('shIn');
+  if(shIn){var dsy=decYmd(d);if(shIn.checked)ST.shifts[dsy]=String($('shTime').value||'').trim().replace(/\s*-\s*/,'–');else delete ST.shifts[dsy]}
+  if(decDraft.mode!=='shift'){
+    var rec={};if(k>0)rec.km=Math.round(k*100)/100;if(decDraft.ch!==before)rec.ch=decDraft.ch;
+    if(Object.keys(rec).length)ST.dec.days[String(d)]=rec;else delete ST.dec.days[String(d)];
+  }
   decDraft=null;save();closePop();renderAll();
 }
 
@@ -930,10 +950,16 @@ function quests(){
 }
 function renderQuests(){
   var q=quests(),done=q.filter(function(x){return x.done}).length;
-  $('quests').innerHTML='<div class="q-h">Сегодня<small>'+done+'/'+q.length+'</small></div>'+q.map(function(x){
+  $('quests').innerHTML='<div class="q-h">Сегодня<small>'+done+'/'+q.length+'</small></div>'+shiftCard()+q.map(function(x){
     var attrs=' data-act="'+x.act+'"'+(x.w?' data-w="'+x.w+'" data-t="'+x.tab+'"':'')+(x.m?' data-m="'+x.m+'" data-d="'+x.d+'"':'');
     return '<button class="quest px'+(x.done?' done':'')+(x.rest?' rest':'')+'"'+attrs+'><span class="qi" style="background:'+x.c+'"></span><span class="qt"><b>'+x.t+'</b><span class="s'+(x.late?' late':'')+'">'+x.s+'</span></span>'+
       '<span class="qx">'+(x.done?'✓':x.rest?'zz':'▶')+'</span></button>'}).join('');
+}
+function shiftCard(){
+  var t=dayOf(DAY_ROLL),tm=addDays(t,1),title,sub,on=hasShift(t);
+  if(on){var tt=ST.shifts[t];title='смена'+(tt?' '+tt:'');sub=hasShift(tm)?'завтра тоже':'завтра выходной'}
+  else{var nx=nextShift(t);title='выходной';sub=nx?'смена '+fD(nx):'график не внесён'}
+  return '<button class="quest px shift'+(on?'':' rest')+'" data-act="open" data-w="dec" data-t="cal"><span class="qi" style="background:var(--work)"></span><span class="qt"><b>'+esc(title)+'</b><span class="s">'+sub+'</span></span><span class="qx">'+(on?'☕':'zz')+'</span></button>';
 }
 function renderHud(){
   var n=new Date(Date.now()-DAY_ROLL*3600000);$('hudDate').textContent=n.getDate()+' '+MONG[n.getMonth()]+', '+DOW[n.getDay()];
@@ -1109,7 +1135,7 @@ document.addEventListener('click',function(ev){
     case 'popclose':closePop();break;
     /* декабрь */
     case 'dmark':if(cur&&cur.kind==='dec'){$('win').hidden=true;cur=null}decMarkPop(+b.getAttribute('data-d'),b.getAttribute('data-m'));break;
-    case 'dday':var nd=+b.getAttribute('data-v');if(nd>=1&&nd<=lastDay())decMarkPop(nd,decDraft.mode);break;
+    case 'dday':var nd=+b.getAttribute('data-v'),nm=decDraft.mode;if(nm!=='run'&&nm!=='read')nm=nd>lastDay()?'shift':'both';if(nd>=1&&nd<=(nm==='shift'?N:lastDay()))decMarkPop(nd,nm);break;
     case 'dch':decDraft.ch=Math.max(0,Math.min(CH,decDraft.ch+(+b.getAttribute('data-v'))));updCh();break;
     case 'dsave':decSave();break;
     /* турник */
