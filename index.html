@@ -29,7 +29,7 @@
 :root{
   --bg:#17151d; --grid:#1d1a24; --fg:#ece8df; --muted:#9d98a6; --faint:#5f5a69; --ink:#000;
   --line:#34303d; --card:#24212c; --card2:#2e2a37; --lime:#c7de6c; --lime-fg:#17151d;
-  --run:#f2845a; --read:#8f97ef; --pull:#4cc3a8; --debt:#f0c24a; --work:#e7a0d8; --bad:#f26a62; --good:#7fd38a;
+  --run:#f2845a; --read:#8f97ef; --pull:#4cc3a8; --debt:#f0c24a; --work:#e7a0d8; --med:#8fd9c4; --bad:#f26a62; --good:#7fd38a;
   --red:#f25d55; --teal:#30bdae; --yellow:#f2be43; --green:#45c171;
   --pixel:"Press Start 2P","Manrope",system-ui,monospace;
   --font:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -192,6 +192,13 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
 .cal button .k{color:var(--run)}
 .cal button .c{color:var(--read)}
 .cal button .w{color:var(--work)}
+.cal button .m{color:var(--med)}
+.med-clock{font:400 44px/1.2 var(--pixel);text-align:center;padding:10px 0 4px}
+.med-orb{width:70px;height:70px;margin:4px auto 0;background:var(--med);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transform:scale(.55);opacity:.5}
+.med-orb.on{animation:breath 10s steps(12) infinite;opacity:1}
+.med-hint{text-align:center;color:var(--muted);font-size:13px;margin:0}
+@keyframes breath{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.med-orb.on{animation:none;transform:none}}
 .cal button.future{background:transparent;border-style:dashed;color:var(--faint)}
 .cal button.future .w{color:var(--work)}
 .quest.shift b{text-decoration:none!important;color:var(--fg)!important}
@@ -275,6 +282,7 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
       <button class="chip" id="chCal" data-act="open" data-w="dec" data-t="cal"><i style="background:var(--lime)"></i>мой календарь</button>
       <button class="chip" id="chDebt" data-act="open" data-w="debts" data-t="today"><i style="background:var(--debt)"></i>долги</button>
       <button class="chip" id="chBook" data-act="open" data-w="dec" data-t="read"><i style="background:var(--read)"></i>чтение</button>
+      <button class="chip" id="chMed" data-act="open" data-w="med" data-t="main"><i style="background:var(--med)"></i>медитация</button>
       <button class="chip r" id="chPull" data-act="open" data-w="pull" data-t="today"><i style="background:var(--pull)"></i>подтягивания</button>
     </div></div>
     <section class="quests" id="quests" aria-label="Сегодня"></section>
@@ -349,6 +357,7 @@ function load(){
   s.pull=s.pull&&Array.isArray(s.pull.entries)?s.pull:{entries:[]};
   s.ui=s.ui||{};
   if(!s.shifts||typeof s.shifts!=='object')s.shifts=clone(SEED.shifts);
+  if(!s.med||typeof s.med!=='object')s.med={days:{},len:5,run:null};
   if(s.debts)s.debts=dNormalize(s.debts);
   return s;
 }
@@ -393,13 +402,14 @@ function decCalView(){
   var past=lastDay(), t=todayNum();
   for(var d=1;d<=N;d++){var k=+dv(d).km||0, c=chOn(d), w=hasShift(decYmd(d));
     g+='<button class="'+(d===t?'today':'')+(d>past?' future':'')+'" data-act="dmark" data-m="'+(d>past?'shift':'both')+'" data-d="'+d+'" aria-label="'+d+' декабря'+(w?', смена':'')+(k?', '+fmt1(k)+' км':'')+(c?', '+c+' гл.':'')+'">'+
-      '<span class="n tnum">'+d+'</span>'+(w?'<span class="w">смена</span>':'')+(k?'<span class="k tnum">'+fmt1(k)+' км</span>':'')+(c?'<span class="c tnum">+'+c+' гл.</span>':'')+'</button>'}
+      '<span class="n tnum">'+d+'</span>'+(w?'<span class="w">смена</span>':'')+(medMin(decYmd(d))?'<span class="m tnum">'+medMin(decYmd(d))+' мин</span>':'')+(k?'<span class="k tnum">'+fmt1(k)+' км</span>':'')+(c?'<span class="c tnum">+'+c+' гл.</span>':'')+'</button>'}
   g+='</div>';
   var r=runs();
-  return g+'<div class="legend"><span><i style="background:var(--run)"></i>бег: '+r.length+' '+pl(r.length,'день','дня','дней')+'</span><span><i style="background:var(--read)"></i>чтение: глава '+curCh()+'/'+CH+'</span><span><i style="background:var(--work)"></i>смены: '+monthShifts()+'</span></div>';
+  return g+'<div class="legend"><span><i style="background:var(--run)"></i>бег: '+r.length+' '+pl(r.length,'день','дня','дней')+'</span><span><i style="background:var(--read)"></i>чтение: глава '+curCh()+'/'+CH+'</span><span><i style="background:var(--work)"></i>смены: '+monthShifts()+'</span><span><i style="background:var(--med)"></i>медитация: '+monthMed()+' '+pl(monthMed(),'день','дня','дней')+'</span></div>';
 }
 function decYmd(d){return Y+'-'+pad(M+1)+'-'+pad(d)}
 function hasShift(ds){return Object.prototype.hasOwnProperty.call(ST.shifts,ds)}
+function monthMed(){var n=0;for(var d=1;d<=N;d++)if(medMin(decYmd(d)))n++;return n}
 function monthShifts(){var n=0;for(var d=1;d<=N;d++)if(hasShift(decYmd(d)))n++;return n}
 function nextShift(from){var ks=Object.keys(ST.shifts).filter(function(k){return k>from}).sort();return ks[0]||null}
 var decDraft=null, autoT=null;
@@ -446,6 +456,51 @@ function decSave(){
     if(Object.keys(rec).length)ST.dec.days[String(d)]=rec;else delete ST.dec.days[String(d)];
   }
   decDraft=null;save();closePop();renderAll();
+}
+
+/* ================= МЕДИТАЦИЯ ================= */
+// таймер держится на времени окончания, поэтому переживает блокировку экрана и перезагрузку
+function medToday(){return dayOf(DAY_ROLL)}
+function medMin(ds){return +ST.med.days[ds]||0}
+function medLeft(){var r=ST.med.run;return r?Math.max(0,r.end-Date.now()):0}
+function mmss(ms){var t=Math.ceil(ms/1000),m=Math.floor(t/60),x=t%60;return pad(m)+':'+pad(x)}
+function medView(){
+  var r=ST.med.run,len=ST.med.len||5,today=medMin(medToday());
+  var h='<div class="box"><div class="eyebrow">сегодня</div><div class="mid tnum" style="color:var(--med)">'+(today?today+' мин':'ещё не было')+'</div></div>';
+  h+='<div class="med-orb'+(r?' on':'')+'" aria-hidden="true"></div>';
+  h+='<div class="med-clock tnum" id="medClock">'+(r?mmss(medLeft()):pad(len)+':00')+'</div>';
+  if(r)h+='<p class="med-hint">вдох, пока квадрат растёт, выдох, пока сжимается</p><button class="btn" data-act="medstop">закончить</button>';
+  else h+='<div class="seg">'+[3,5,10,15,20].map(function(m){return '<button data-act="medlen" data-v="'+m+'" aria-pressed="'+(m===len)+'">'+m+'</button>'}).join('')+'</div>'+
+    '<button class="btn lime" data-act="medgo">начать</button><button class="link" data-act="medlog">медитировал без таймера, записать '+len+' мин</button>';
+  return h;
+}
+var medTick=null, audioCtx=null;
+function beep(){try{if(!audioCtx)return;var t=audioCtx.currentTime;[0,0.45,0.9].forEach(function(o){var g=audioCtx.createGain(),osc=audioCtx.createOscillator();osc.type='sine';osc.frequency.value=528;
+  g.gain.setValueAtTime(0.0001,t+o);g.gain.exponentialRampToValueAtTime(0.25,t+o+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+o+0.4);osc.connect(g);g.connect(audioCtx.destination);osc.start(t+o);osc.stop(t+o+0.42)})}catch(e){}}
+var wakeLock=null;
+function medStart(){
+  var len=ST.med.len||5;ST.med.run={start:Date.now(),end:Date.now()+len*60000,len:len,day:medToday()};save();
+  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')audioCtx.resume()}}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wakeLock=l},function(){})}catch(e){}
+  renderWin();medWatch();
+}
+function medAdd(day,mins){if(mins<1)return;ST.med.days[day]=medMin(day)+mins}
+function medEnd(done){
+  var r=ST.med.run;if(!r)return;ST.med.run=null;
+  var mins=done?r.len:Math.floor((Date.now()-r.start)/60000);
+  medAdd(r.day,mins);save();clearInterval(medTick);medTick=null;
+  try{if(wakeLock){wakeLock.release();wakeLock=null}}catch(e){}
+  if(done)beep();
+  toast(mins>=1?'+'+mins+' мин медитации':'меньше минуты, не записал');
+  renderAll();
+}
+function medWatch(){
+  clearInterval(medTick);if(!ST.med.run)return;
+  medTick=setInterval(function(){
+    if(!ST.med.run){clearInterval(medTick);return}
+    if(medLeft()<=0){medEnd(true);return}
+    var c=$('medClock');if(c)c.textContent=mmss(medLeft());
+  },250);
 }
 
 /* ================= ПОДТЯГИВАНИЯ ================= */
@@ -906,6 +961,7 @@ function menuView(){
 /* ================= окна ================= */
 var WINS={
   dec:{title:'бег',color:'var(--run)',tabs:[],narrow:true},
+  med:{title:'медитация',color:'var(--med)',tabs:[],narrow:true},
   pull:{title:'подтягивания',color:'var(--pull)',tabs:[['today','сегодня'],['plan','план'],['log','журнал'],['me','профиль']]},
   debts:{title:'долги',color:'var(--debt)',tabs:[['today','сегодня'],['week','неделя'],['people','люди'],['set','настройки']]},
   menu:{title:'сохранение',color:'var(--lime)',tabs:[]}
@@ -927,6 +983,7 @@ function renderWin(){
   $('winTabs').innerHTML=(cur.tab==='none'?[]:w.tabs).map(function(t){return '<button class="tab" data-act="tab" data-t="'+t[0]+'"'+(t[0]===cur.tab?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
   var b=$('winBody'),h='';
   if(cur.kind==='dec')h=cur.tab==='run'?decRunView():cur.tab==='read'?decReadView():decCalView();
+  else if(cur.kind==='med')h=medView();
   else if(cur.kind==='pull'){var C=calc();h=cur.tab==='today'?pTodayView(C):cur.tab==='plan'?pPlanView(C):cur.tab==='log'?pLogView(C):pProfileView(C)}
   else if(cur.kind==='debts')h=!ST.debts?dNoData():cur.tab==='today'?dTodayView():cur.tab==='week'?dWeekView():cur.tab==='people'?dPeopleView():dSetView();
   else h=menuView();
@@ -946,6 +1003,9 @@ function quests(){
     q.push(c>0?{c:'var(--read)',t:'Чтение',s:'+'+c+' '+pl(c,'глава','главы','глав')+' · '+ch+'/'+CH,done:true,act:'open',w:'dec',tab:'read'}:
       ch>=CH?{c:'var(--read)',t:'Книга дочитана',s:'зови подругу обсуждать',done:true,act:'open',w:'dec',tab:'read'}:{c:'var(--read)',t:'Глава '+(ch+1),s:'<span class="keep">'+esc(BOOK)+'</span>',act:'dmark',m:'read',d:t});
   }
+  var mt=medMin(medToday());
+  q.push(mt>0?{c:'var(--med)',t:'медитация',s:mt+' мин',done:true,act:'open',w:'med',tab:'main'}:
+    ST.med.run?{c:'var(--med)',t:'медитация идёт',s:'осталось '+Math.ceil(medLeft()/60000)+' мин',act:'open',w:'med',tab:'main'}:{c:'var(--med)',t:'медитация',s:(ST.med.len||5)+' минут на кресле',act:'open',w:'med',tab:'main'});
   return q;
 }
 function renderQuests(){
@@ -1104,13 +1164,13 @@ var last=0,acc=0,stCache=null;
 function loop(now){var dt=Math.min(100,now-(last||now));last=now;acc+=dt;
   if(acc>=110&&$('win').hidden&&!document.hidden){step(acc);acc=0;draw(now)}requestAnimationFrame(loop)}
 function drawNow(){draw(reduce?0:performance.now())}
-var HIT=[['dec','run',0,32,38,84],['dec','cal',37,18,20,32],['debts','today',38,84,27,24],['dec','read',138,0,50,106],['pull','today',186,16,40,36]];
+var HIT=[['med','main',81,64,48,42],['dec','run',0,32,38,84],['dec','cal',37,18,20,32],['debts','today',38,84,27,24],['dec','read',138,0,50,106],['pull','today',186,16,40,36]];
 function hitAt(e){var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W-OX,y=(e.clientY-r.top)/r.height*H;
   for(var i=0;i<HIT.length;i++){var f=HIT[i];if(x>=f[2]&&x<=f[2]+f[4]&&y>=f[3]&&y<=f[3]+f[5])return f}return null}
 cv.addEventListener('click',function(e){var f=hitAt(e);if(f)openWin(f[0],f[1])});
 cv.addEventListener('mousemove',function(e){cv.style.cursor=hitAt(e)?'pointer':'default'});
 function placeChip(id,x,y){var c=$(id);c.style.left=((x+OX)/W*100)+'%';c.style.top=(y/H*100)+'%'}
-placeChip('chRun',20,104);placeChip('chCal',47,19);placeChip('chDebt',51,88);placeChip('chBook',163,46);placeChip('chPull',222,20);
+placeChip('chRun',20,104);placeChip('chCal',47,19);placeChip('chDebt',51,88);placeChip('chBook',163,46);placeChip('chPull',222,20);placeChip('chMed',105,72);
 
 // комната — самый большой прямоугольник 16:9, рядом колонка квестов
 function fit(){
@@ -1129,6 +1189,10 @@ document.addEventListener('click',function(ev){
   var a=b.getAttribute('data-act'),C,d,p,x;
   switch(a){
     case 'open':openWin(b.getAttribute('data-w'),b.getAttribute('data-t'));break;
+    case 'medlen':ST.med.len=+b.getAttribute('data-v');save();renderWin();break;
+    case 'medgo':medStart();break;
+    case 'medstop':medEnd(false);break;
+    case 'medlog':medAdd(medToday(),ST.med.len||5);save();renderAll();toast('+'+(ST.med.len||5)+' мин медитации');break;
     case 'menu':openWin('menu');break;
     case 'close':closeWin();break;
     case 'tab':cur.tab=b.getAttribute('data-t');renderWin();$('winBody').scrollTop=0;break;
@@ -1185,11 +1249,12 @@ document.addEventListener('click',function(ev){
 $('fileIn').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){handleImportText(r.result)};r.onerror=function(){toast('Не получилось прочитать файл')};r.readAsText(f)});
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(!$('pop').hidden)closePop();else if(!$('win').hidden)closeWin()});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='kmIn'){if(decDraft&&decDraft.mode==='run')closePop();else decSave()}});
-document.addEventListener('visibilitychange',function(){if(!document.hidden)renderAll()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;if(ST.med.run&&medLeft()<=0)medEnd(true);else{if(ST.med.run&&!wakeLock&&navigator.wakeLock)try{navigator.wakeLock.request('screen').then(function(l){wakeLock=l},function(){})}catch(e){}renderAll()}});
 setInterval(function(){if($('win').hidden&&$('pop').hidden&&!document.hidden){renderHud();renderQuests()}},60000);
 
 /* ================= старт ================= */
 ST=load();save();
+if(ST.med.run){if(medLeft()<=0)medEnd(true);else medWatch()}
 fit();renderAll();
 if(!reduce)requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
