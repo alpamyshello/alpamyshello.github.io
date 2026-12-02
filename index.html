@@ -161,6 +161,15 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 input[type=date].in,input[type=time].in{min-height:48px;text-align:left}
 .row2 .field{min-width:0;flex:1}
 .stack{display:flex;flex-direction:column;gap:10px}
+.dial{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px}
+.dial-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0}
+.dial-col span{font-size:11px;color:var(--muted);font-weight:800;margin-top:-4px}
+.dial-sep{font:400 34px var(--pixel);color:var(--med);padding-bottom:4px}
+.dnum{width:100%;max-width:130px;background:transparent;border:0;color:var(--med);font:400 40px/1.2 var(--pixel);text-align:center;padding:2px 0;-webkit-user-select:text;user-select:text}
+.dnum:focus{outline:none;background:var(--card);box-shadow:inset 0 0 0 2px var(--med)}
+.dbtn{width:100%;max-width:130px;height:38px;background:var(--card);border:2px solid var(--ink);font:400 16px var(--pixel);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.dbtn:active{background:var(--med);color:var(--lime-fg)}
+.row2.small .in{font-size:14px;padding:8px 10px;min-height:40px}
 textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resize:vertical}
 .stepper{display:flex;align-items:center;gap:8px;background:var(--card2);padding:4px}
 .stepper button{background:var(--card);width:50px;height:50px;font:400 18px var(--pixel);border:2px solid var(--ink)}
@@ -468,14 +477,24 @@ function medSec(ds){return ST.med.log.filter(function(e){return e.day===ds}).red
 function medMin(ds){return Math.floor(medSec(ds)/60)}
 function dur(sec){var m=Math.floor(sec/60),x=sec%60;return (m?m+' мин':'')+(m&&x?' ':'')+(x?x+' с':'')||'0 с'}
 function nowHM(){var n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())}
+var medDraft={m:5,s:0};
 function medView(){
   var t=medToday(),sec=medSec(t);
-  var h='<div class="cols even"><div class="stack"><div class="box"><div class="eyebrow">сегодня</div><div class="mid tnum" style="color:var(--med)">'+(sec?dur(sec):'ещё не было')+'</div></div>'+
-    '<div class="row2"><div class="field"><label for="mdDay">день</label><input class="in" id="mdDay" type="date" value="'+t+'"></div>'+
-    '<div class="field"><label for="mdTime">во сколько</label><input class="in" id="mdTime" type="time" value="'+nowHM()+'"></div></div>'+
-    '<div class="row2"><div class="field"><label for="mdMin">минуты</label><input class="in tnum" id="mdMin" inputmode="numeric" autocomplete="off" placeholder="0"></div>'+
-    '<div class="field"><label for="mdSec">секунды</label><input class="in tnum" id="mdSec" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>'+
-    '<button class="btn lime" data-act="medsave">записать</button></div><div>';
+  var h='<div class="cols even"><div class="stack">'+
+    '<div class="dial">'+
+      '<div class="dial-col"><button class="dbtn" data-hold="m" data-v="1" aria-label="плюс минута">+</button>'+
+        '<input class="dnum tnum" id="mdMin" inputmode="numeric" autocomplete="off" aria-label="минуты" value="'+pad(medDraft.m)+'"><span>мин</span>'+
+        '<button class="dbtn" data-hold="m" data-v="-1" aria-label="минус минута">−</button></div>'+
+      '<div class="dial-sep">:</div>'+
+      '<div class="dial-col"><button class="dbtn" data-hold="s" data-v="5" aria-label="плюс 5 секунд">+</button>'+
+        '<input class="dnum tnum" id="mdSec" inputmode="numeric" autocomplete="off" aria-label="секунды" value="'+pad(medDraft.s)+'"><span>сек</span>'+
+        '<button class="dbtn" data-hold="s" data-v="-5" aria-label="минус 5 секунд">−</button></div>'+
+    '</div>'+
+    '<div class="seg">'+[3,5,10,15,20].map(function(m){return '<button data-act="medpre" data-v="'+m+'" aria-pressed="'+(medDraft.m===m&&!medDraft.s)+'">'+m+'</button>'}).join('')+'</div>'+
+    '<button class="btn lime" data-act="medsave" id="medBtn">записать '+medDraft.m+':'+pad(medDraft.s)+'</button>'+
+    '<div class="row2 small"><input class="in" id="mdDay" type="date" aria-label="день" value="'+t+'"><input class="in" id="mdTime" type="time" aria-label="во сколько" value="'+nowHM()+'"></div>'+
+    '</div><div>'+
+    '<div class="box" style="margin-bottom:10px"><div class="eyebrow">сегодня</div><div class="mid tnum" style="color:var(--med)">'+(sec?dur(sec):'ещё не было')+'</div></div>';
   var log=ST.med.log.slice().sort(function(x,y){return x.day!==y.day?(x.day<y.day?1:-1):((x.time||'')<(y.time||'')?1:-1)});
   if(log.length){
     h+='<div class="sec-h">история<span>'+log.length+'</span></div><div class="dlist">'+log.map(function(e){
@@ -483,12 +502,40 @@ function medView(){
   }else h+='<p class="empty">история пока пустая</p>';
   return h+'</div></div>';
 }
+function medSync(){
+  var mi=$('mdMin'),se=$('mdSec');if(!mi)return;
+  mi.value=pad(medDraft.m);se.value=pad(medDraft.s);
+  $('medBtn').textContent='записать '+medDraft.m+':'+pad(medDraft.s);
+  var bs=document.querySelectorAll('[data-act="medpre"]');for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',String(+bs[i].getAttribute('data-v')===medDraft.m&&!medDraft.s));
+}
+function medStep(k,v){
+  var tot=medDraft.m*60+medDraft.s+(k==='m'?v*60:v);
+  tot=Math.max(0,Math.min(180*60+55,tot));
+  medDraft.m=Math.floor(tot/60);medDraft.s=tot%60;medSync();
+}
 function medSave(){
-  var day=$('mdDay').value,time=$('mdTime').value,sec=digits($('mdMin').value)*60+digits($('mdSec').value);
+  var day=$('mdDay').value,time=$('mdTime').value,sec=medDraft.m*60+medDraft.s;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day)){toast('выбери день');return}
-  if(sec<=0){toast('впиши минуты или секунды');return}
+  if(sec<=0){toast('поставь время медитации');return}
   ST.med.log.push({id:newId(),day:day,time:time||null,sec:sec});save();renderAll();toast('+'+dur(sec)+' медитации');
 }
+// удержание кнопки «+/−» крутит значение быстрее
+(function(){
+  var timer=null,rep=null;
+  function stop(){clearTimeout(timer);clearInterval(rep);timer=rep=null}
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target.closest&&e.target.closest('[data-hold]');if(!b)return;e.preventDefault();
+    var k=b.getAttribute('data-hold'),v=+b.getAttribute('data-v');medStep(k,v);
+    timer=setTimeout(function(){rep=setInterval(function(){medStep(k,v)},90)},400);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(n){document.addEventListener(n,stop)});
+  document.addEventListener('input',function(e){
+    if(e.target.id==='mdMin'){medDraft.m=Math.min(180,digits(e.target.value));$('medBtn').textContent='записать '+medDraft.m+':'+pad(medDraft.s)}
+    if(e.target.id==='mdSec'){var x=digits(e.target.value);medDraft.s=Math.min(59,x);$('medBtn').textContent='записать '+medDraft.m+':'+pad(medDraft.s)}
+  });
+  document.addEventListener('focusout',function(e){if(e.target.id==='mdMin'||e.target.id==='mdSec')medSync()});
+  document.addEventListener('focusin',function(e){if(e.target.id==='mdMin'||e.target.id==='mdSec'){try{e.target.select()}catch(x){}}});
+})();
 function medEntryPop(id){
   var e=ST.med.log.filter(function(x){return x.id===id})[0];if(!e)return;
   openPop('<div class="pop-head"><div><h2>'+dur(e.sec)+'</h2><p>'+fLong(e.day)+(e.time?', '+e.time:'')+'</p></div><button class="x" data-act="popclose" aria-label="закрыть">✕</button></div>'+
@@ -1181,6 +1228,7 @@ document.addEventListener('click',function(ev){
   switch(a){
     case 'open':openWin(b.getAttribute('data-w'),b.getAttribute('data-t'));break;
     case 'medsave':medSave();break;
+    case 'medpre':medDraft.m=+b.getAttribute('data-v');medDraft.s=0;medSync();break;
     case 'medentry':medEntryPop(b.getAttribute('data-id'));break;
     case 'meddel':if(!popCtx.confirm){popCtx.confirm=true;b.textContent='нажми ещё раз, чтобы удалить';break}
       var mid=b.getAttribute('data-id');ST.med.log=ST.med.log.filter(function(x){return x.id!==mid});save();closePop();renderAll();toast('запись удалена');break;
