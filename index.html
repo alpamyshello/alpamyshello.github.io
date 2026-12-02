@@ -161,6 +161,25 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rend
 input[type=date].in,input[type=time].in{min-height:48px;text-align:left}
 .row2 .field{min-width:0;flex:1}
 .stack{display:flex;flex-direction:column;gap:10px}
+.cols.ab{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr)}
+.ab-hero{background:var(--card2);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:14px 12px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.ab-days{font:400 76px/1.05 var(--pixel);color:var(--clean);margin-top:8px}
+.ab-unit{font:400 12px/1.6 var(--pixel);color:var(--clean)}
+.ab-clock{font:400 22px/1.4 var(--pixel);margin-top:12px;letter-spacing:.02em}
+.ab-since{font-size:12.5px;color:var(--muted);margin-top:6px}
+.ab-miles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ab-tile{background:var(--card2);border:2px solid var(--line);padding:7px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ab-tile b{font:400 9px/1.6 var(--pixel);white-space:nowrap}
+.ab-tile span{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-tile.done{border-color:var(--clean);background:color-mix(in srgb,var(--clean) 14%,var(--card2))}
+.ab-tile.done span{color:var(--clean)}
+.ab-tile.next{border-color:var(--lime)}
+.ab-tile.next span{color:var(--fg)}
+.ab-bar{display:block;height:4px;background:var(--line);margin-top:3px}
+.ab-bar i{display:block;height:100%;background:var(--lime)}
+.ab-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}
+.ab-foot .link{padding:4px 0}
+@media (max-width:620px){.cols.ab{grid-template-columns:minmax(0,1fr)}}
 .dial{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px}
 .dial-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0}
 .dial-col span{font-size:11px;color:var(--muted);font-weight:800;margin-top:-4px}
@@ -288,7 +307,7 @@ textarea.in{font:500 13px/1.4 ui-monospace,Menlo,monospace;min-height:110px;resi
       <button class="chip" id="chCal" data-act="open" data-w="dec" data-t="cal"><i style="background:var(--lime)"></i>мой календарь</button>
       <button class="chip" id="chDebt" data-act="open" data-w="debts" data-t="today"><i style="background:var(--debt)"></i>долги</button>
       <button class="chip" id="chBook" data-act="open" data-w="dec" data-t="read"><i style="background:var(--read)"></i>чтение</button>
-      <button class="chip" id="chStreak" data-act="open" data-w="streak" data-t="main"><i style="background:var(--clean)"></i>стрик</button>
+      <button class="chip" id="chStreak" data-act="open" data-w="streak" data-t="main"><i style="background:var(--clean)"></i>воздержание</button>
       <button class="chip" id="chMed" data-act="open" data-w="med" data-t="main"><i style="background:var(--med)"></i>медитация</button>
       <button class="chip r" id="chPull" data-act="open" data-w="pull" data-t="today"><i style="background:var(--pull)"></i>подтягивания</button>
     </div></div>
@@ -472,42 +491,45 @@ function decSave(){
   decDraft=null;save();closePop();renderAll();
 }
 
-/* ================= СТРИК ================= */
-// считает реальное время с последнего срыва; история прошлых стриков сохраняется
-var MILES=[1,3,7,14,30,60,90,180,365];
-function stParts(ms){var m=Math.floor(ms/60000);return {d:Math.floor(m/1440),h:Math.floor(m%1440/60),mi:m%60}}
+/* ================= ВОЗДЕРЖАНИЕ ================= */
+// считает реальное время с последнего срыва; прошлые попытки сохраняются
+var MILES=[[1,'1 день'],[3,'3 дня'],[7,'неделя'],[14,'2 недели'],[30,'месяц'],[60,'2 месяца'],[90,'3 месяца'],[180,'полгода'],[365,'год']];
+function stParts(ms){var t=Math.floor(ms/1000);return {d:Math.floor(t/86400),h:Math.floor(t%86400/3600),mi:Math.floor(t%3600/60),s:t%60}}
 function stNow(){return Math.max(0,Date.now()-ST.streak.start)}
 function stBest(){return Math.max(stNow(),ST.streak.past.reduce(function(m,x){return Math.max(m,x.end-x.start)},0))}
 function stShort(ms){var p=stParts(ms);return p.d?p.d+' '+pl(p.d,'день','дня','дней')+(p.h?' '+p.h+' ч':''):p.h+' ч '+p.mi+' мин'}
 function fDT(ts){var d=new Date(ts);return fD(ymd(d))+', '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function stClockHtml(){var p=stParts(stNow());return pad(p.h)+':'+pad(p.mi)+':'+pad(p.s)}
 function streakView(){
-  var ms=stNow(),p=stParts(ms),days=ms/864e5,next=MILES.filter(function(x){return x>days})[0],prev=MILES.filter(function(x){return x<=days}).pop()||0;
-  var pct=next?Math.min(100,(days-prev)/(next-prev)*100):100;
-  var h='<div class="box"><div class="eyebrow">без срывов</div>'+
-    '<div class="big tnum" id="stClock" style="color:var(--clean)">'+p.d+' <small>д</small> '+pad(p.h)+' <small>ч</small> '+pad(p.mi)+' <small>мин</small></div>'+
-    (next?'<div class="bar"><i style="width:'+pct.toFixed(1)+'%;background:var(--clean)"></i></div><div class="muted" style="font-size:12.5px">до отметки '+next+' '+pl(next,'день','дня','дней')+': '+stShort(next*864e5-ms)+'</div>':'')+
-    '</div>'+
-    '<div class="strip box" style="display:grid;grid-template-columns:repeat(2,1fr)"><div><b>'+stShort(stBest())+'</b><span>лучший</span></div><div><b>'+fDT(ST.streak.start)+'</b><span>старт</span></div></div>'+
-    '<button class="btn" data-act="streset">сорвался, начать заново</button>';
-  if(ST.streak.past.length)h+='<div class="sec-h" style="margin-top:4px">прошлые стрики<span>'+ST.streak.past.length+'</span></div><div class="dlist">'+
-    ST.streak.past.slice().reverse().map(function(x){return '<div class="li tnum"><span>'+fDT(x.start)+'</span><span style="color:var(--clean)">'+stShort(x.end-x.start)+'</span></div>'}).join('')+'</div>';
-  h+='<button class="link" data-act="stedit">поправить время старта</button>';
-  return h;
+  var ms=stNow(),p=stParts(ms),days=ms/864e5,st=ST.streak.start;
+  var next=MILES.filter(function(x){return x[0]>days})[0];
+  var hero='<div class="ab-hero">'+
+    '<div class="ab-days tnum" id="abDays">'+p.d+'</div><div class="ab-unit" id="abUnit">'+pl(p.d,'день','дня','дней')+'</div>'+
+    '<div class="ab-clock tnum" id="abClock">'+stClockHtml()+'</div>'+
+    '<div class="ab-since">с '+fDT(st)+'</div></div>';
+  var tiles='<div class="ab-miles">'+MILES.map(function(m){
+    var at=st+m[0]*864e5,done=days>=m[0],isNext=next&&next[0]===m[0];
+    var prevD=0;MILES.forEach(function(x){if(x[0]<m[0])prevD=x[0]});
+    var pct=isNext?Math.max(0,Math.min(100,(days-prevD)/(m[0]-prevD)*100)):0;
+    return '<div class="ab-tile'+(done?' done':isNext?' next':'')+'"><b>'+m[1]+'</b><span>'+(done?'✓ взято':isNext?'через '+stShort(at-Date.now()):(new Date(at).getFullYear()!==new Date().getFullYear()?fDM(ymd(new Date(at)))+' '+new Date(at).getFullYear():fD(ymd(new Date(at)))))+'</span>'+
+      (isNext?'<i class="ab-bar"><i style="width:'+pct.toFixed(1)+'%"></i></i>':'')+'</div>'}).join('')+'</div>';
+  var foot='<div class="ab-foot"><span>лучший: '+stShort(stBest())+'</span><button class="link" data-act="streset">сорвался</button></div>';
+  var hist=ST.streak.past.length?'<div class="sec-h" style="margin-top:10px">прошлые попытки<span>'+ST.streak.past.length+'</span></div><div class="dlist">'+
+    ST.streak.past.slice().reverse().map(function(x){return '<div class="li tnum"><span>'+fDT(x.start)+'</span><span style="color:var(--clean)">'+stShort(x.end-x.start)+'</span></div>'}).join('')+'</div>':'';
+  return '<div class="cols ab">'+hero+'<div>'+tiles+foot+hist+'</div></div>';
 }
 function stDTInputs(ts){var d=new Date(ts);
   return '<div class="row2"><input class="in" id="stDay" type="date" aria-label="день" value="'+ymd(d)+'"><input class="in" id="stTime" type="time" aria-label="время" value="'+pad(d.getHours())+':'+pad(d.getMinutes())+'"></div>'}
 function stReadDT(){var dv2=$('stDay').value,tv=$('stTime').value||'00:00';if(!/^\d{4}-\d{2}-\d{2}$/.test(dv2))return null;var a=dv2.split('-'),b=tv.split(':');return new Date(+a[0],+a[1]-1,+a[2],+b[0],+b[1]).getTime()}
 function stResetPop(){
-  openPop('<div class="pop-head"><div><h2>начать заново</h2><p>прошлый стрик ('+stShort(stNow())+') сохранится в истории</p></div><button class="x" data-act="popclose" aria-label="закрыть">✕</button></div>'+
+  openPop('<div class="pop-head"><div><h2>начать заново</h2><p>эта попытка ('+stShort(stNow())+') сохранится в истории</p></div><button class="x" data-act="popclose" aria-label="закрыть">✕</button></div>'+
     '<div class="field"><span>когда</span>'+stDTInputs(Date.now())+'</div><button class="btn lime" data-act="stresetok">начать новый отсчёт</button>',{type:'streset'});
 }
-function stEditPop(){
-  openPop('<div class="pop-head"><div><h2>время старта</h2><p>когда начался текущий стрик</p></div><button class="x" data-act="popclose" aria-label="закрыть">✕</button></div>'+
-    stDTInputs(ST.streak.start)+'<button class="btn lime" data-act="steditok">сохранить</button>',{type:'stedit'});
-}
 setInterval(function(){
-  if(!document.hidden&&cur&&cur.kind==='streak'&&$('pop').hidden){var c=$('stClock');if(c){var p=stParts(stNow());c.innerHTML=p.d+' <small>д</small> '+pad(p.h)+' <small>ч</small> '+pad(p.mi)+' <small>мин</small>'}}
-},15000);
+  if(document.hidden||!cur||cur.kind!=='streak')return;
+  var c=$('abClock');if(!c)return;c.textContent=stClockHtml();
+  var p=stParts(stNow()),d=$('abDays');if(d&&d.textContent!==String(p.d)){renderWin()}
+},1000);
 
 /* ================= МЕДИТАЦИЯ ================= */
 // только ручной ввод: дата (по правилу «день до 5:59»), время начала, минуты и секунды
@@ -1039,7 +1061,7 @@ function menuView(){
 /* ================= окна ================= */
 var WINS={
   dec:{title:'бег',color:'var(--run)',tabs:[],narrow:true},
-  streak:{title:'стрик',color:'var(--clean)',tabs:[],narrow:true},
+  streak:{title:'воздержание',color:'var(--clean)',tabs:[]},
   med:{title:'медитация',color:'var(--med)',tabs:[]},
   pull:{title:'подтягивания',color:'var(--pull)',tabs:[['today','сегодня'],['plan','план'],['log','журнал'],['me','профиль']]},
   debts:{title:'долги',color:'var(--debt)',tabs:[['today','сегодня'],['week','неделя'],['people','люди'],['set','настройки']]},
@@ -1095,7 +1117,7 @@ function renderQuests(){
       '<span class="qx">'+(x.done?'✓':x.rest?'zz':'▶')+'</span></button>'}).join('');
 }
 function streakCard(){
-  return '<button class="quest px shift" data-act="open" data-w="streak" data-t="main"><span class="qi" style="background:var(--clean)"></span><span class="qt"><b class="tnum">стрик '+stShort(stNow())+'</b></span><span class="qx">▶</span></button>';
+  return '<button class="quest px shift" data-act="open" data-w="streak" data-t="main"><span class="qi" style="background:var(--clean)"></span><span class="qt"><b class="tnum">воздержание</b><span class="s tnum">'+stShort(stNow())+'</span></span><span class="qx">▶</span></button>';
 }
 function shiftCard(){
   var t=dayOf(DAY_ROLL),tm=addDays(t,1),title,sub,on=hasShift(t);
@@ -1273,11 +1295,8 @@ document.addEventListener('click',function(ev){
     case 'open':openWin(b.getAttribute('data-w'),b.getAttribute('data-t'));break;
     case 'medsave':medSave();break;
     case 'streset':stResetPop();break;
-    case 'stedit':stEditPop();break;
     case 'stresetok':var rt=stReadDT();if(!rt){toast('выбери день');break}if(rt<ST.streak.start){toast('это раньше старта');break}
       ST.streak.past.push({start:ST.streak.start,end:rt});ST.streak.start=rt;save();closePop();renderAll();toast('новый отсчёт пошёл');break;
-    case 'steditok':var et=stReadDT();if(!et){toast('выбери день');break}if(et>Date.now()){toast('это в будущем');break}
-      ST.streak.start=et;save();closePop();renderAll();toast('старт поправлен');break;
     case 'medpre':medDraft.m=+b.getAttribute('data-v');medDraft.s=0;medSync();break;
     case 'medentry':medEntryPop(b.getAttribute('data-id'));break;
     case 'meddel':if(!popCtx.confirm){popCtx.confirm=true;b.textContent='нажми ещё раз, чтобы удалить';break}
