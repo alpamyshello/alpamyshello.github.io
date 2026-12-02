@@ -958,8 +958,8 @@ function renderQuests(){
 function shiftCard(){
   var t=dayOf(DAY_ROLL),tm=addDays(t,1),title,sub,on=hasShift(t);
   if(on){var tt=ST.shifts[t];title='смена'+(tt?' '+tt:'');sub=hasShift(tm)?'завтра тоже':'завтра выходной'}
-  else{var nx=nextShift(t);title='выходной';sub=nx?'смена '+fD(nx):'график не внесён'}
-  return '<button class="quest px shift'+(on?'':' rest')+'" data-act="open" data-w="dec" data-t="cal"><span class="qi" style="background:var(--work)"></span><span class="qt"><b>'+esc(title)+'</b><span class="s">'+sub+'</span></span><span class="qx">'+(on?'☕':'zz')+'</span></button>';
+  else{title='выходной';sub=''}
+  return '<button class="quest px shift'+(on?'':' rest')+'" data-act="open" data-w="dec" data-t="cal"><span class="qi" style="background:var(--work)"></span><span class="qt"><b>'+esc(title)+'</b>'+(sub?'<span class="s">'+sub+'</span>':'')+'</span><span class="qx">'+(on?'☕':'zz')+'</span></button>';
 }
 function renderHud(){
   var n=new Date(Date.now()-DAY_ROLL*3600000);$('hudDate').textContent=n.getDate()+' '+MONG[n.getMonth()]+', '+DOW[n.getDay()];
