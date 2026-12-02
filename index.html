@@ -179,6 +179,7 @@ input[type=date].in,input[type=time].in{min-height:48px;text-align:left}
 .ab-bar i{display:block;height:100%;background:var(--lime)}
 .ab-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}
 .ab-foot .link{padding:4px 0}
+.ab-reset{align-self:center!important;padding:2px 0 0}
 @media (max-width:620px){.cols.ab{grid-template-columns:minmax(0,1fr)}}
 .dial{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px}
 .dial-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0}
@@ -506,7 +507,7 @@ function streakView(){
   var hero='<div class="ab-hero">'+
     '<div class="ab-days tnum" id="abDays">'+p.d+'</div><div class="ab-unit" id="abUnit">'+pl(p.d,'день','дня','дней')+'</div>'+
     '<div class="ab-clock tnum" id="abClock">'+stClockHtml()+'</div>'+
-    '<div class="ab-since">с '+fDT(st)+'</div></div>';
+    '</div><button class="link ab-reset" data-act="streset">сорвался</button>';
   var tiles='<div class="ab-miles">'+MILES.map(function(m){
     var at=st+m[0]*864e5,done=days>=m[0],isNext=next&&next[0]===m[0];
     var prevD=0;MILES.forEach(function(x){if(x[0]<m[0])prevD=x[0]});
